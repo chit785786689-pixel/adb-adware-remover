@@ -40,6 +40,14 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/live-ad", s.handleLiveAd)
 	mux.HandleFunc("/api/package/inspect", s.handleInspectPackage)
 	mux.HandleFunc("/api/package/action", s.handlePackageAction)
+	mux.HandleFunc("/api/backup/create", s.handleBackupCreate)
+	mux.HandleFunc("/api/backups", s.handleBackupsList)
+	mux.HandleFunc("/api/backup/restore", s.handleBackupRestore)
+	mux.HandleFunc("/api/backup/delete", s.handleBackupDelete)
+	mux.HandleFunc("/api/wireless/pair", s.handleWirelessPair)
+	mux.HandleFunc("/api/wireless/connect", s.handleWirelessConnect)
+	mux.HandleFunc("/api/wireless/disconnect", s.handleWirelessDisconnect)
+	mux.HandleFunc("/api/wireless/enable-usb", s.handleWirelessEnableUSB)
 	mux.HandleFunc("/api/shortcut", s.handleShortcut)
 	mux.HandleFunc("/api/shell", s.handleShell)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
@@ -53,12 +61,14 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":         true,
+		"shopName":   "MYM-PC",
 		"adbFound":   adbPath != "",
 		"adbPath":    adbPath,
 		"adbVersion": ver,
 		"os":         runtime.GOOS,
 		"arch":       runtime.GOARCH,
 		"appDir":     exeDir(),
+		"backupDir":  backupsRootDir(),
 		"appVersion": appVersion,
 	})
 }
@@ -183,6 +193,7 @@ type PackageActionOutcome struct {
 	PackageName string          `json:"packageName"`
 	Success     bool            `json:"success"`
 	Summary     string          `json:"summary"`
+	BackupID    string          `json:"backupId,omitempty"`
 	Steps       []ActionStepLog `json:"steps"`
 }
 
@@ -192,9 +203,11 @@ func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Serial   string   `json:"serial"`
-		Action   string   `json:"action"`
-		Packages []string `json:"packages"`
+		Serial       string   `json:"serial"`
+		DeviceModel  string   `json:"deviceModel"`
+		Action       string   `json:"action"`
+		Packages     []string `json:"packages"`
+		BackupBefore bool     `json:"backupBefore"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON")
@@ -216,7 +229,33 @@ func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
 			})
 			continue
 		}
-		outcomes = append(outcomes, s.executePackageAction(req.Serial, req.Action, pkg))
+
+		var backupID string
+		var backupStep *ActionStepLog
+		if req.BackupBefore && (req.Action == "nuke" || req.Action == "uninstall" || req.Action == "uninstall_user0") {
+			rec, bErr := s.adb.BackupPackage(req.Serial, req.DeviceModel, pkg)
+			if bErr != nil {
+				backupStep = &ActionStepLog{
+					Command: "backup apk " + pkg,
+					Output:  "Backup warning: " + bErr.Error(),
+					Success: false,
+				}
+			} else {
+				backupID = rec.ID
+				backupStep = &ActionStepLog{
+					Command: "backup apk " + pkg,
+					Output:  fmt.Sprintf("Saved %d APK(s) -> %s", len(rec.APKFiles), rec.DirPath),
+					Success: true,
+				}
+			}
+		}
+
+		outcome := s.executePackageAction(req.Serial, req.Action, pkg)
+		outcome.BackupID = backupID
+		if backupStep != nil {
+			outcome.Steps = append([]ActionStepLog{*backupStep}, outcome.Steps...)
+		}
+		outcomes = append(outcomes, outcome)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -537,6 +576,187 @@ func (s *Server) handleShell(w http.ResponseWriter, r *http.Request) {
 		"ok":     err == nil,
 		"output": out,
 		"error":  errStr,
+	})
+}
+
+func (s *Server) handleBackupCreate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial      string `json:"serial"`
+		DeviceModel string `json:"deviceModel"`
+		Package     string `json:"package"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	rec, err := s.adb.BackupPackage(req.Serial, req.DeviceModel, req.Package)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"backup":  rec,
+		"message": fmt.Sprintf("APK Backup သိမ်းပြီးပါပြီ (%d files)", len(rec.APKFiles)),
+	})
+}
+
+func (s *Server) handleBackupsList(w http.ResponseWriter, r *http.Request) {
+	list, err := ListBackups()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":        true,
+		"backupDir": backupsRootDir(),
+		"backups":   list,
+	})
+}
+
+func (s *Server) handleBackupRestore(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial string `json:"serial"`
+		ID     string `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	out, err := s.adb.RestoreBackup(req.Serial, req.ID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, fmt.Sprintf("%v %s", err, out))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"output":  out,
+		"message": "Backup APK ကို ဖုန်းထဲ ပြန်သွင်းပြီးပါပြီ (Restored)",
+	})
+}
+
+func (s *Server) handleBackupDelete(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if err := DeleteBackup(req.ID); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"message": "Backup ဖိုင်ကို PC မှ ဖျက်ပြီးပါပြီ",
+	})
+}
+
+func (s *Server) handleWirelessPair(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Address string `json:"address"`
+		Code    string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	out, err := s.adb.WirelessPair(req.Address, req.Code)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"output":  out,
+		"message": "Wireless Pairing အောင်မြင်ပါပြီ! ယခု IP:Port ဖြင့် Connect နှိပ်ပါ။",
+	})
+}
+
+func (s *Server) handleWirelessConnect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Address string `json:"address"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	out, err := s.adb.WirelessConnect(req.Address)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"output":  out,
+		"message": "Wi-Fi ADB ချိတ်ဆက်ပြီးပါပြီ!",
+	})
+}
+
+func (s *Server) handleWirelessDisconnect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Address string `json:"address"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	out, err := s.adb.WirelessDisconnect(req.Address)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"output":  out,
+		"message": "Wi-Fi ADB ဖြုတ်ပြီးပါပြီ",
+	})
+}
+
+func (s *Server) handleWirelessEnableUSB(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial string `json:"serial"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	ip, out, err := s.adb.EnableWirelessFromUSB(req.Serial)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"ip":      ip,
+		"output":  out,
+		"message": fmt.Sprintf("Wi-Fi ADB (%s:5555) ချိတ်ဆက်ပြီးပါပြီ — USB ကြိုးဖြုတ်နိုင်ပါပြီ!", ip),
 	})
 }
 

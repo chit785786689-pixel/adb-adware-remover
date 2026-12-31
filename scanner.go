@@ -21,6 +21,9 @@ type PackageEntry struct {
 	HasLauncherIcon bool     `json:"hasLauncherIcon"`
 	LauncherChecked bool     `json:"launcherChecked"`
 	IsSideloaded    bool     `json:"isSideloaded"`
+	IsKnownAdware   bool     `json:"isKnownAdware"`
+	AdwareCategory  string   `json:"adwareCategory"`
+	AutoCleanTarget bool     `json:"autoCleanTarget"`
 	RiskScore       int      `json:"riskScore"`
 	RiskLevel       string   `json:"riskLevel"` // critical, high, medium, low, safe
 	RiskReasons     []string `json:"riskReasons"`
@@ -48,13 +51,15 @@ type ScanResult struct {
 }
 
 type ScanStats struct {
-	TotalThirdParty int `json:"totalThirdParty"`
-	TotalSystem     int `json:"totalSystem"`
-	SuspiciousCount int `json:"suspiciousCount"`
-	OverlayCount    int `json:"overlayCount"`
-	SideloadedCount int `json:"sideloadedCount"`
-	HiddenCount     int `json:"hiddenCount"`
-	DisabledCount   int `json:"disabledCount"`
+	TotalThirdParty  int `json:"totalThirdParty"`
+	TotalSystem      int `json:"totalSystem"`
+	SuspiciousCount  int `json:"suspiciousCount"`
+	KnownAdwareCount int `json:"knownAdwareCount"`
+	AutoCleanCount   int `json:"autoCleanCount"`
+	OverlayCount     int `json:"overlayCount"`
+	SideloadedCount  int `json:"sideloadedCount"`
+	HiddenCount      int `json:"hiddenCount"`
+	DisabledCount    int `json:"disabledCount"`
 }
 
 type PackageDetails struct {
@@ -466,10 +471,27 @@ func (m *ADBManager) ScanDevice(serial string, includeSystem bool) (*ScanResult,
 			entry.IsSideloaded = true
 		}
 
+		if !entry.IsCritical {
+			if matched, cat := matchKnownAdware(pkg); matched {
+				entry.IsKnownAdware = true
+				entry.AdwareCategory = cat
+			}
+		}
+
 		score, level, reasons := scoreAdwareRisk(&entry)
 		entry.RiskScore = score
 		entry.RiskLevel = level
 		entry.RiskReasons = reasons
+
+		// High-confidence 1-click Auto Clean candidates:
+		// Known Adware DB matches OR hidden 3rd-party apps abusing Overlay / Accessibility / Sideloading
+		if !entry.IsCritical && !entry.IsSystem {
+			if entry.IsKnownAdware ||
+				(entry.LauncherChecked && !entry.HasLauncherIcon && (entry.HasOverlay || entry.HasAccessib || entry.IsSideloaded)) ||
+				(entry.HasOverlay && entry.HasAccessib) {
+				entry.AutoCleanTarget = true
+			}
+		}
 
 		allPkgs[pkg] = entry
 	}
@@ -510,6 +532,12 @@ func (m *ADBManager) ScanDevice(serial string, includeSystem bool) (*ScanResult,
 		}
 		if e.RiskScore >= 35 {
 			stats.SuspiciousCount++
+		}
+		if e.IsKnownAdware {
+			stats.KnownAdwareCount++
+		}
+		if e.AutoCleanTarget {
+			stats.AutoCleanCount++
 		}
 		if e.HasOverlay && !e.IsSystem {
 			stats.OverlayCount++
@@ -563,6 +591,10 @@ func scoreAdwareRisk(e *PackageEntry) (int, string, []string) {
 	score := 0
 	var reasons []string
 
+	if e.IsKnownAdware {
+		score += 65
+		reasons = append(reasons, fmt.Sprintf("Known Adware Database နှင့် ကိုက်ညီသည် (%s)", e.AdwareCategory))
+	}
 	if e.IsForeground && !e.IsSystem {
 		score += 45
 		reasons = append(reasons, "လက်ရှိ Screen ပေါ်တွင် တက်နေသည် (Active)")

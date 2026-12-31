@@ -127,3 +127,48 @@ func TestValidatePackageName(t *testing.T) {
 		}
 	}
 }
+
+func TestMatchKnownAdware(t *testing.T) {
+	if ok, cat := matchKnownAdware("com.cleanmaster.mguard"); !ok || cat == "" {
+		t.Errorf("expected com.cleanmaster.mguard to match known adware")
+	}
+	if ok, _ := matchKnownAdware("com.noxgroup.app.cleaner"); !ok {
+		t.Errorf("expected com.noxgroup.app.cleaner to match known adware")
+	}
+	for _, safe := range []string{"com.whatsapp", "com.facebook.katana", "com.google.android.youtube"} {
+		if ok, cat := matchKnownAdware(safe); ok {
+			t.Errorf("false positive on %s (%s)", safe, cat)
+		}
+	}
+}
+
+func TestParsePMPaths(t *testing.T) {
+	out := `package:/data/app/~~abc/com.example.app/base.apk
+package:/data/app/~~abc/com.example.app/split_config.arm64_v8a.apk
+`
+	paths := parsePMPaths(out)
+	if len(paths) != 2 || paths[0] != "/data/app/~~abc/com.example.app/base.apk" {
+		t.Errorf("unexpected parsed APK paths: %v", paths)
+	}
+}
+
+func TestParseDeviceWiFiIPAndHostPort(t *testing.T) {
+	routeSample := `192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.42`
+	if ip := parseDeviceWiFiIP(routeSample); ip != "192.168.1.42" {
+		t.Errorf("expected 192.168.1.42 from ip route, got %q", ip)
+	}
+
+	addrSample := `    inet 10.0.0.25/24 brd 10.0.0.255 scope global wlan0`
+	if ip := parseDeviceWiFiIP(addrSample); ip != "10.0.0.25" {
+		t.Errorf("expected 10.0.0.25 from ip addr, got %q", ip)
+	}
+
+	got, err := validateHostPort("192.168.1.42")
+	if err != nil || got != "192.168.1.42:5555" {
+		t.Errorf("expected default :5555, got %q err=%v", got, err)
+	}
+	if _, err := validateHostPort("192.168.1.1; rm -rf /"); err == nil {
+		t.Errorf("expected injection hostPort to fail")
+	}
+}
+
