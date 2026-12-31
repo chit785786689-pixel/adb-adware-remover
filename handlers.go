@@ -3,7 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -44,6 +47,7 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/package/inspect", s.handleInspectPackage)
 	mux.HandleFunc("/api/package/icon", s.handlePackageIcon)
 	mux.HandleFunc("/api/package/action", s.handlePackageAction)
+	mux.HandleFunc("/api/apk/install", s.handleAPKInstall)
 	mux.HandleFunc("/api/backup/create", s.handleBackupCreate)
 	mux.HandleFunc("/api/backup/icon", s.handleBackupIcon)
 	mux.HandleFunc("/api/backups", s.handleBackupsList)
@@ -930,6 +934,100 @@ func (s *Server) handleDeviceInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":   true,
 		"info": info,
+	})
+}
+
+func (s *Server) handleAPKInstall(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	// Allow up to 512MB APK upload (streamed to temp files via 16MB memory buffer)
+	if err := r.ParseMultipartForm(16 << 20); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid multipart form: "+err.Error())
+		return
+	}
+	defer func() {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
+	}()
+
+	serial := strings.TrimSpace(r.FormValue("serial"))
+	allowDowngrade := r.FormValue("downgrade") == "true"
+	grantPerms := r.FormValue("grantPerms") == "true"
+
+	files := r.MultipartForm.File["apk"]
+	if len(files) == 0 {
+		writeErr(w, http.StatusBadRequest, "APK ဖိုင် ရွေးပေးပါ")
+		return
+	}
+
+	tmpDir, err := os.MkdirTemp("", "mympc-install-*")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer os.RemoveAll(tmpDir)
+
+	var savedPaths []string
+	for i, fh := range files {
+		base := filepath.Base(fh.Filename)
+		if !strings.HasSuffix(strings.ToLower(base), ".apk") {
+			writeErr(w, http.StatusBadRequest, "APK (.apk) ဖိုင်များသာ သွင်းနိုင်ပါသည်: "+base)
+			return
+		}
+		src, err := fh.Open()
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		dstPath := filepath.Join(tmpDir, fmt.Sprintf("%d_%s", i, sanitizeDirPart(base)))
+		dst, err := os.Create(dstPath)
+		if err != nil {
+			src.Close()
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		_, copyErr := io.Copy(dst, src)
+		dst.Close()
+		src.Close()
+		if copyErr != nil {
+			writeErr(w, http.StatusInternalServerError, copyErr.Error())
+			return
+		}
+		savedPaths = append(savedPaths, dstPath)
+	}
+
+	var args []string
+	if len(savedPaths) == 1 {
+		args = append(args, "install", "-r")
+	} else {
+		args = append(args, "install-multiple", "-r")
+	}
+	if allowDowngrade {
+		args = append(args, "-d")
+	}
+	if grantPerms {
+		args = append(args, "-g")
+	}
+	args = append(args, savedPaths...)
+
+	out, err := s.adb.RunDevice(serial, 2*time.Minute, args...)
+	if err != nil || strings.Contains(strings.ToLower(out), "failure") {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":      false,
+			"output":  out,
+			"error":   fmt.Sprintf("APK သွင်းမရပါ: %s", out),
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"count":   len(savedPaths),
+		"output":  out,
+		"message": fmt.Sprintf("APK (%d ဖိုင်) ကို ဖုန်းထဲ အောင်မြင်စွာ သွင်းပြီးပါပြီ!", len(savedPaths)),
 	})
 }
 

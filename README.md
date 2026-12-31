@@ -1,27 +1,34 @@
-# 🛡️ MYM-PC | ADB Adware & Virus Remover v1.3 (Windows Portable)
+# 🛡️ MYM-PC | ADB & APK Toolkit v1.4 (Windows Portable)
 
-**MYM-PC** ဖုန်းဆိုင်အတွက် ထုတ်လုပ်ထားသော Android ကြော်ငြာ (Ads / Virus) ရှာဖွေဖျက်ဆီးရေး နှင့် **ADB Basic & Device Info (`getprop`)** Portable Windows Software ဖြစ်ပါသည်။
+**MYM-PC** ဖုန်းဆိုင်အတွက် **⚡ ADB သက်သက် (ADB Toolkit)** နှင့် **📦 APK သက်သက် (APK Manager & Adware Remover)** ခွဲခြားတည်ဆောက်ထားသော Portable Windows Software ဖြစ်ပါသည်။
 
 ---
 
-## 📥 Direct Download (Windows 64-bit — v1.3.0)
+## 📥 Direct Download (Windows 64-bit — v1.4.0)
 
-👉 **[MYM-PC-ADB-Adware-Remover-v1.3-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.3.0/releases/MYM-PC-ADB-Adware-Remover-v1.3-Windows.zip)**
+👉 **[MYM-PC-ADB-APK-Toolkit-v1.4-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.4.0/releases/MYM-PC-ADB-APK-Toolkit-v1.4-Windows.zip)**
 
-1. Zip ဖိုင်ကို Download ဆွဲဖြည်ပြီး **`MYM-PC-ADB-Adware-Remover.exe`** ကို Double-Click နှိပ်ဖွင့်ပါ။
+1. Zip ဖိုင်ကို Download ဆွဲဖြည်ပြီး **`MYM-PC-ADB-APK-Toolkit.exe`** ကို Double-Click နှိပ်ဖွင့်ပါ။
 2. PC တွင် `adb.exe` မရှိသေးပါက Software ထဲရှိ **Google ADB Auto-Download** ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။
 
 ---
 
-## ✨ Features (v1.3.0)
+## ✨ 2 Dedicated Modes (v1.4.0)
 
-- **📱 ADB Basic & Full Device Info (`getprop`):**
-  - 1-Click **`adb start-server`**, **`adb kill-server`**, **`adb devices`**, **`adb reboot`**, **`Reboot Recovery`**, and **`Reboot Bootloader`**.
-  - Instant **`adb shell getprop`** dashboard: **Model / Brand / Market Name**, **Android Version / SDK / Security Patch**, **OS Version** (HyperOS / MIUI / One UI / ColorOS / FuntouchOS / EMUI / HiOS), **Chipset / SoC / CPU ABI**, **`sys.boot_completed`**, **Battery**, **Root**, and **Bootloader Lock State** — plus **1-Click Copy** and a **searchable raw `getprop` explorer**!
-- **🖼️ Real APK Icons Everywhere:** Pure-Go binary `AndroidManifest.xml` + `resources.arsc` + ZIP icon extractor displays real app icons in all tabs and highlights hidden adware with `NO ICON`.
-- **🔐 Root Full Account Data Backup & Restore:** Auto-detects Root (`su` / `uid=0`), backs up `/data/user/0/<pkg>` (`data.tar.gz`) + APKs, and restores with UID `chown` + SELinux `restorecon`.
-- **❄️ Safe Freeze Workflow (Non-Root):** 1-Click `Disable` / `Enable` to test suspicious apps without losing customer logins.
-- **🧹 1-Click Auto Clean Known Adware, 📶 Wireless ADB (Wi-Fi), 📚 Brand Guides (Safe Mode), 🎯 Live Ad Detector & Rescue Terminal.**
+### 📦 Mode 1: APK Manager & Adware (APK သက်သက်)
+- **🎯 Live Ad Detector:** Real APK Icon + 1-Click Nuke / Backup / Force Stop for active pop-up ads.
+- **⚡ Quick Direct APK Remove:** Uninstall, Nuke, Disable, or Backup any known package directly.
+- **📦 Installed APKs & Auto Adware Scan:** Real APK Icons everywhere, 1-Click Auto Clean Known Adware, Safe Freeze Disable (preserves customer accounts on non-root phones).
+- **📥 Install APK from PC:** Drag-and-drop or browse single `.apk` or split `.apk` bundles (`adb install -r` / `install-multiple -r`, with optional `-d` downgrade & `-g` grant permissions).
+- **🔐 Permissions / Hijackers:** Inspect & remove malicious Accessibility Services, Device Admins, and Overlay permissions.
+- **💾 APK Backups & Restore:** Single/Split APK backups with icons + Root Full Account Data (`/data/user/0`) Backup & Restore.
+
+### ⚡ Mode 2: ADB Toolkit (ADB သက်သက်)
+- **⚡ ADB Basic Controls:** `adb start-server`, `adb kill-server`, `Restart Server`, `adb devices`, `adb reboot`, `Reboot Recovery`, `Reboot Bootloader`.
+- **📊 Full Device Info (`adb shell getprop`):** Brand/Model, Android Version, OS/UI Version (HyperOS/MIUI/One UI/ColorOS/Funtouch/EMUI/HiOS), Chipset/SoC, `sys.boot_completed`, Battery/Root/Bootloader Lock + Searchable Raw `getprop` Explorer & Copy Info.
+- **📶 Wireless ADB (Wi-Fi):** Android 11+ Pair & Connect + 1-Click USB-to-Wi-Fi (`tcpip 5555`).
+- **🚑 Rescue Shortcuts & Custom ADB Terminal.**
+- **📚 Brand-by-Brand Safe Mode & USB Debugging Guides.**
 
 ---
 

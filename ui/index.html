@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MYM-PC | ADB Adware &amp; Virus Remover v1.3</title>
+<title>MYM-PC | ADB &amp; APK Toolkit v1.4</title>
 <style>
   :root {
     --bg: #0a0f1e;
@@ -321,6 +321,55 @@
   .info-card .ic-sub { font-size: 11.5px; color: #93c5fd; font-family: var(--mono); margin-top: 3px; word-break: break-all; }
   .prop-scroll { max-height: 320px; overflow-y: auto; }
 
+  /* Top-Level Mode Switcher (ADB vs APK) */
+  .mode-switcher {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  @media (max-width: 720px) { .mode-switcher { grid-template-columns: 1fr; } }
+  .mode-btn {
+    display: flex; align-items: center; gap: 14px; text-align: left;
+    padding: 14px 18px; border-radius: 13px; cursor: pointer;
+    background: var(--panel); border: 2px solid var(--border); color: var(--muted);
+    transition: all 0.16s ease;
+  }
+  .mode-btn:hover { border-color: #466094; background: var(--panel-2); color: var(--text); }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(37,99,235,0.22), rgba(6,182,212,0.12));
+    border-color: var(--primary); color: #fff;
+    box-shadow: 0 6px 22px rgba(37, 99, 235, 0.25);
+  }
+  .mode-btn.active.mode-adb {
+    background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(6,182,212,0.12));
+    border-color: var(--ok);
+    box-shadow: 0 6px 22px rgba(16, 185, 129, 0.22);
+  }
+  .mb-icon {
+    width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 22px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+  }
+  .mode-btn.active .mb-icon { background: rgba(59,130,246,0.24); border-color: rgba(96,165,250,0.6); }
+  .mode-btn.active.mode-adb .mb-icon { background: rgba(16,185,129,0.24); border-color: rgba(52,211,153,0.6); }
+  .mb-title { font-size: 15.5px; font-weight: 800; color: inherit; }
+  .mb-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tab.hidden-mode { display: none; }
+
+  /* APK Installer Dropzone */
+  .dropzone {
+    border: 2px dashed #3b5280; border-radius: 12px; padding: 28px 18px;
+    text-align: center; background: #0d1527; cursor: pointer;
+    transition: all 0.15s ease; margin-bottom: 14px;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--primary); background: rgba(59,130,246,0.1);
+  }
+  .apk-file-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .apk-file-pill {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-family: var(--mono); font-size: 12.5px;
+  }
+
   /* Wireless & Shortcuts & Brand Guides */
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
   .shortcut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -443,10 +492,10 @@
     <div>
       <div class="brand-title-row">
         <span class="shop-badge">MYM-PC</span>
-        <h1>ADB Adware &amp; Virus Remover</h1>
-        <span class="ver-pill">v1.3</span>
+        <h1>ADB &amp; APK Toolkit</h1>
+        <span class="ver-pill">v1.4</span>
       </div>
-      <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ဖုန်းကြော်ငြာ Virus များကို USB / Wi-Fi ADB ဖြင့် ရှာဖွေဖျက်ဆီးစက်</div>
+      <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ADB သက်သက် နှင့် APK သက်သက် သီးသန့်ခွဲခြား အသုံးပြုနိုင်သည်</div>
     </div>
   </div>
 
@@ -460,7 +509,6 @@
     <span id="rootBadge" class="root-badge" style="display:none;">🔒 Non-Root</span>
     <button class="btn" id="btnRefreshDevices" onclick="refreshDevices(true)" data-i18n="btnRefresh">🔄 ပြန်စစ်</button>
     <button class="btn btn-primary" id="btnScanNow" onclick="scanDevice()" data-i18n="btnScan">🔍 Scan စစ်မည်</button>
-    <button class="btn btn-cyan" onclick="switchTab('guides')" data-i18n="btnGuides">📚 Brand Guides</button>
     <button class="btn" id="btnLang" onclick="toggleLang()">EN</button>
     <button class="btn btn-ghost" onclick="exitApp()" title="Exit App" data-i18n="btnExit">✕ ပိတ်</button>
   </div>
@@ -485,7 +533,7 @@
   <section id="deviceAlertBanner" class="banner err">
     <div>
       <h3 id="deviceAlertTitle">📱 ဖုန်းမချိတ်ဆက်ရသေးပါ</h3>
-      <p id="deviceAlertDesc">USB ကြိုးချိတ်ပြီး USB Debugging ဖွင့်ထားပါ (သို့မဟုတ် USB ပျက်နေပါက Wireless ADB Tab မှ Wi-Fi ဖြင့် ချိတ်နိုင်ပါသည်)။</p>
+      <p id="deviceAlertDesc">USB ကြိုးချိတ်ပြီး USB Debugging ဖွင့်ထားပါ (သို့မဟုတ် USB ပျက်နေပါက ADB Mode → Wireless ADB မှ Wi-Fi ဖြင့် ချိတ်နိုင်ပါသည်)။</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-cyan" onclick="switchTab('wireless')">📶 Wi-Fi ADB ချိတ်မည်</button>
@@ -494,8 +542,26 @@
     </div>
   </section>
 
-  <!-- Hero Grid: Live Ad Detector + Quick Direct Remove -->
-  <section class="hero-grid">
+  <!-- TOP-LEVEL MODE SWITCHER: ADB သက်သက် vs APK သက်သက် -->
+  <section class="mode-switcher">
+    <button class="mode-btn mode-adb" id="modeBtnAdb" onclick="switchMode('adb')">
+      <span class="mb-icon">⚡</span>
+      <div>
+        <div class="mb-title" data-i18n="modeAdbTitle">ADB Toolkit (ADB သက်သက်)</div>
+        <div class="mb-sub" data-i18n="modeAdbSub">ADB Server / Devices / Reboot • Device Info (getprop) • Wi-Fi ADB • Rescue &amp; Shell • Brand Guides</div>
+      </div>
+    </button>
+    <button class="mode-btn active" id="modeBtnApk" onclick="switchMode('apk')">
+      <span class="mb-icon">📦</span>
+      <div>
+        <div class="mb-title" data-i18n="modeApkTitle">APK Manager &amp; Adware (APK သက်သက်)</div>
+        <div class="mb-sub" data-i18n="modeApkSub">Live Ad Detector • Scan &amp; Remove • Install APK • Permissions • APK &amp; Root Backup</div>
+      </div>
+    </button>
+  </section>
+
+  <!-- APK-ONLY HERO GRID: Live Ad Detector + Quick Direct Remove -->
+  <section id="apkHeroSection" class="hero-grid">
     <!-- Live Foreground / Overlay Ad Detector -->
     <div class="card">
       <div class="card-head">
@@ -557,32 +623,38 @@
     </div>
   </section>
 
-  <!-- Main Tabs Card -->
+  <!-- Main Tabs Card (Filtered by active Mode: APK vs ADB) -->
   <section class="card" style="padding-top:6px;">
     <div class="tabs">
-      <button class="tab active" data-tab="apps" onclick="switchTab('apps')">
-        <span data-i18n="tabApps">📦 App စာရင်း &amp; Auto Scan</span>
+      <!-- APK MODE TABS -->
+      <button class="tab active" data-tab="apps" data-mode="apk" onclick="switchTab('apps')">
+        <span data-i18n="tabApps">📦 Installed APKs &amp; Adware Scan</span>
         <span id="badgeSuspicious" class="badge-cnt danger">0</span>
       </button>
-      <button class="tab" data-tab="devinfo" onclick="switchTab('devinfo')">
-        <span data-i18n="tabDevInfo">📱 Device Info &amp; ADB Basic</span>
+      <button class="tab" data-tab="install" data-mode="apk" onclick="switchTab('install')">
+        <span data-i18n="tabInstall">📥 Install APK (PC မှ သွင်း)</span>
       </button>
-      <button class="tab" data-tab="hijackers" onclick="switchTab('hijackers')">
-        <span data-i18n="tabHijackers">🔐 Accessibility / Admin / Overlay</span>
+      <button class="tab" data-tab="hijackers" data-mode="apk" onclick="switchTab('hijackers')">
+        <span data-i18n="tabHijackers">🔐 Permissions / Hijackers</span>
         <span id="badgeHijackers" class="badge-cnt">0</span>
       </button>
-      <button class="tab" data-tab="wireless" onclick="switchTab('wireless')">
-        <span data-i18n="tabWireless">📶 Wireless ADB (Wi-Fi)</span>
-      </button>
-      <button class="tab" data-tab="backups" onclick="switchTab('backups')">
-        <span data-i18n="tabBackups">💾 APK Backups</span>
+      <button class="tab" data-tab="backups" data-mode="apk" onclick="switchTab('backups')">
+        <span data-i18n="tabBackups">💾 APK Backups &amp; Restore</span>
         <span id="badgeBackups" class="badge-cnt ok">0</span>
       </button>
-      <button class="tab" data-tab="guides" onclick="switchTab('guides')">
-        <span data-i18n="tabGuides">📚 Brand Guides (Safe Mode)</span>
+
+      <!-- ADB MODE TABS -->
+      <button class="tab hidden-mode" data-tab="devinfo" data-mode="adb" onclick="switchTab('devinfo')">
+        <span data-i18n="tabDevInfo">📱 ADB Basic &amp; Device Info (getprop)</span>
       </button>
-      <button class="tab" data-tab="rescue" onclick="switchTab('rescue')">
-        <span data-i18n="tabRescue">🚑 Rescue &amp; Terminal</span>
+      <button class="tab hidden-mode" data-tab="wireless" data-mode="adb" onclick="switchTab('wireless')">
+        <span data-i18n="tabWireless">📶 Wireless ADB (Wi-Fi)</span>
+      </button>
+      <button class="tab hidden-mode" data-tab="rescue" data-mode="adb" onclick="switchTab('rescue')">
+        <span data-i18n="tabRescue">🚑 Rescue Shortcuts &amp; ADB Terminal</span>
+      </button>
+      <button class="tab hidden-mode" data-tab="guides" data-mode="adb" onclick="switchTab('guides')">
+        <span data-i18n="tabGuides">📚 Brand Guides (Safe Mode)</span>
       </button>
     </div>
 
@@ -671,6 +743,47 @@
             <tr><td colspan="4" class="empty-state" data-i18n="emptyScan">ဖုန်းချိတ်ပြီး "Scan စစ်မည်" ခလုတ်ကို နှိပ်ပါ။</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- TAB: INSTALL APK FROM PC (APK MODE) -->
+    <div id="tab-install" class="tab-panel">
+      <div class="subcard">
+        <div class="card-head">
+          <div class="card-title">📥 PC မှ APK ဖိုင်များကို ဖုန်းထဲ တိုက်ရိုက်သွင်းမည် (Single &amp; Split APKs)</div>
+        </div>
+        <p class="card-desc">PC ထဲရှိ <code>.apk</code> ဖိုင် (၁ ဖိုင် သို့မဟုတ် Split APK အများအပြား) ကို ရွေးပြီး ဖုန်းထဲ <code>adb install -r</code> / <code>install-multiple -r</code> ဖြင့် တိုက်ရိုက်သွင်းနိုင်ပါသည်။</p>
+
+        <div id="apkDropzone" class="dropzone" onclick="document.getElementById('apkFileInput').click()"
+             ondragover="event.preventDefault(); this.classList.add('dragover');"
+             ondragleave="this.classList.remove('dragover');"
+             ondrop="handleAPKDrop(event)">
+          <div style="font-size:32px; margin-bottom:6px;">📦</div>
+          <div style="font-weight:700; font-size:14.5px; color:#e2e8f0;">APK ဖိုင်များကို ဤနေရာသို့ ဆွဲထည့်ပါ (သို့) နှိပ်၍ ရွေးပါ</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Supports single .apk or multiple Split APKs (base.apk + split_*.apk)</div>
+          <input type="file" id="apkFileInput" accept=".apk" multiple style="display:none;" onchange="handleAPKFiles(this.files)">
+        </div>
+
+        <div id="apkFileList" class="apk-file-list"></div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkApkDowngrade">
+              <span>Allow Downgrade (-d)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkApkGrantPerms" checked>
+              <span>Grant Runtime Permissions (-g)</span>
+            </label>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" onclick="clearSelectedAPKs()">🧹 Clear</button>
+            <button class="btn btn-primary" id="btnInstallApks" onclick="installSelectedAPKs()">📥 ဖုန်းထဲ သွင်းမည် (Install APK)</button>
+          </div>
+        </div>
+
+        <div id="apkInstallOut" class="terminal-box" style="max-height:140px;">Install output ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
       </div>
     </div>
 
@@ -952,7 +1065,7 @@
           <input type="text" id="shellInput" style="flex:1; font-family:var(--mono);" placeholder="ဥပမာ: pm list packages -3  (သို့)  pm uninstall --user 0 com.example.adware" onkeydown="if(event.key==='Enter') runCustomShell()">
           <button class="btn btn-primary" onclick="runCustomShell()">▶ Run</button>
         </div>
-        <div id="logBox" class="terminal-box">MYM-PC ADB Adware &amp; Virus Remover v1.3 Ready.</div>
+        <div id="logBox" class="terminal-box">MYM-PC ADB &amp; APK Toolkit v1.4 Ready.</div>
       </div>
     </div>
   </section>
@@ -960,7 +1073,7 @@
 </main>
 
 <footer class="footer">
-  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB Adware &amp; Virus Remover v1.3 (Portable)</div>
+  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB &amp; APK Toolkit v1.4 (Portable)</div>
   <div id="footerAdbInfo" style="font-family:var(--mono);"></div>
 </footer>
 
@@ -2294,18 +2407,151 @@ function copyDeviceInfo() {
   );
 }
 
-function switchTab(name) {
+let currentMode = 'apk';
+let lastTabByMode = { apk: 'apps', adb: 'devinfo' };
+const tabModeMap = {
+  apps: 'apk',
+  install: 'apk',
+  hijackers: 'apk',
+  backups: 'apk',
+  devinfo: 'adb',
+  wireless: 'adb',
+  rescue: 'adb',
+  guides: 'adb'
+};
+
+function switchMode(mode) {
+  currentMode = mode === 'adb' ? 'adb' : 'apk';
+  document.getElementById('modeBtnAdb').classList.toggle('active', currentMode === 'adb');
+  document.getElementById('modeBtnApk').classList.toggle('active', currentMode === 'apk');
+  document.getElementById('apkHeroSection').style.display = currentMode === 'apk' ? '' : 'none';
+
+  document.querySelectorAll('.tab').forEach(b => {
+    const m = b.getAttribute('data-mode');
+    b.classList.toggle('hidden-mode', m && m !== currentMode);
+  });
+
+  const targetTab = lastTabByMode[currentMode] || (currentMode === 'adb' ? 'devinfo' : 'apps');
+  activateTabOnly(targetTab);
+}
+
+function activateTabOnly(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (tabModeMap[name]) lastTabByMode[tabModeMap[name]] = name;
   if (name === 'backups') loadBackups();
   if (name === 'devinfo' && selectedSerial && !lastDeviceInfo) loadDeviceInfo(false);
+}
+
+function switchTab(name) {
+  const targetMode = tabModeMap[name];
+  if (targetMode && targetMode !== currentMode) {
+    lastTabByMode[targetMode] = name;
+    switchMode(targetMode);
+    return;
+  }
+  activateTabOnly(name);
+}
+
+/* PC-TO-PHONE APK INSTALLER */
+let selectedAPKFiles = [];
+
+function handleAPKDrop(ev) {
+  ev.preventDefault();
+  document.getElementById('apkDropzone').classList.remove('dragover');
+  if (ev.dataTransfer && ev.dataTransfer.files) {
+    handleAPKFiles(ev.dataTransfer.files);
+  }
+}
+
+function handleAPKFiles(fileList) {
+  const added = [];
+  for (const f of Array.from(fileList || [])) {
+    if (!f.name.toLowerCase().endsWith('.apk')) {
+      toast('⚠️ .apk ဖိုင်များသာ ရွေးနိုင်ပါသည်: ' + f.name, 'warn');
+      continue;
+    }
+    if (!selectedAPKFiles.some(x => x.name === f.name && x.size === f.size)) {
+      selectedAPKFiles.push(f);
+      added.push(f.name);
+    }
+  }
+  renderSelectedAPKs();
+}
+
+function renderSelectedAPKs() {
+  const el = document.getElementById('apkFileList');
+  if (selectedAPKFiles.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = selectedAPKFiles.map((f, idx) => `
+    <div class="apk-file-pill">
+      <span>📦 ${escapeHtml(f.name)} <span style="color:var(--muted);">(${formatBytes(f.size)})</span></span>
+      <button class="btn btn-ghost btn-sm" onclick="removeSelectedAPK(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeSelectedAPK(idx) {
+  selectedAPKFiles.splice(idx, 1);
+  renderSelectedAPKs();
+}
+
+function clearSelectedAPKs() {
+  selectedAPKFiles = [];
+  document.getElementById('apkFileInput').value = '';
+  renderSelectedAPKs();
+}
+
+async function installSelectedAPKs() {
+  if (!requireDevice()) return;
+  if (selectedAPKFiles.length === 0) {
+    toast('သွင်းမည့် .apk ဖိုင် အရင်ရွေးပေးပါ', 'warn');
+    return;
+  }
+  const btn = document.getElementById('btnInstallApks');
+  const outBox = document.getElementById('apkInstallOut');
+  btn.disabled = true;
+  btn.textContent = '⏳ ဖုန်းထဲ သွင်းနေသည်...';
+  outBox.textContent = `⏳ Installing ${selectedAPKFiles.length} APK file(s) onto ${selectedSerial}...`;
+  appendLog(`Installing ${selectedAPKFiles.length} APK(s) onto ${selectedSerial}...`, 'log-cmd');
+
+  try {
+    const fd = new FormData();
+    fd.append('serial', selectedSerial);
+    fd.append('downgrade', document.getElementById('chkApkDowngrade').checked ? 'true' : 'false');
+    fd.append('grantPerms', document.getElementById('chkApkGrantPerms').checked ? 'true' : 'false');
+    for (const f of selectedAPKFiles) {
+      fd.append('apk', f, f.name);
+    }
+
+    const res = await fetch('/api/apk/install', { method: 'POST', body: fd });
+    const data = await res.json();
+    outBox.textContent = data.output || data.message || data.error || 'Done';
+    if (data.ok) {
+      toast('✅ ' + data.message, 'ok');
+      appendLog('Install OK: ' + (data.output || 'Success'), 'log-ok');
+      clearSelectedAPKs();
+      setTimeout(() => scanDevice(), 600);
+    } else {
+      toast('❌ ' + (data.error || 'Install failed'), 'err');
+      appendLog('Install failed: ' + (data.error || data.output), 'log-err');
+    }
+  } catch (e) {
+    outBox.textContent = 'ERR: ' + e.message;
+    toast('Install Error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📥 ဖုန်းထဲ သွင်းမည် (Install APK)';
+  }
 }
 
 function openModal(id) { document.getElementById(id).classList.add('show'); }
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
 async function exitApp() {
-  if (!confirm('MYM-PC ADB Adware Remover ကို ပိတ်မည်လား?')) return;
+  if (!confirm('MYM-PC ADB & APK Toolkit ကို ပိတ်မည်လား?')) return;
   try { await api('/api/shutdown', { method: 'POST' }); } catch (_) {}
   window.close();
   document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;color:#94a3b8;font-family:sans-serif;"><div>✅ MYM-PC App ကို ပိတ်ပြီးပါပြီ။ ဤ Window ကို ပိတ်နိုင်ပါပြီ။</div></div>';
