@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADB Adware & Virus Remover</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131b2e;
+    --panel-2: #19233b;
+    --border: #253352;
+    --text: #e6edf7;
+    --muted: #8ea0bf;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --warn: #f59e0b;
+    --ok: #10b981;
+    --purple: #a855f7;
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: 'Segoe UI', 'Pyidaungsu', 'Myanmar Text', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  button, input, select {
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px;
+    background: rgba(11, 16, 32, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444, #f59e0b);
+    display: grid; place-items: center;
+    font-size: 20px; font-weight: 800; color: #fff;
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand .sub { font-size: 11.5px; color: var(--muted); }
+
+  .top-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .device-select-wrap {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 9px;
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #64748b; flex-shrink: 0;
+  }
+  .status-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .status-dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .status-dot.err { background: var(--danger); }
+
+  select, input[type="text"] {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  select:focus, input[type="text"]:focus { border-color: var(--primary); }
+  .device-select-wrap select { border: none; background: transparent; padding: 3px 4px; min-width: 210px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); cursor: pointer;
+    font-weight: 600; transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: #425a8a; background: #223050; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-hover); border-color: var(--danger-hover); }
+  .btn-warn { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+  .btn-warn:hover:not(:disabled) { background: rgba(245,158,11,0.28); }
+  .btn-ok { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+  .btn-ok:hover:not(:disabled) { background: rgba(16,185,129,0.28); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--panel-2); }
+  .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* Alert Banners */
+  .banner {
+    display: none;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--panel);
+    gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .banner.show { display: flex; }
+  .banner.warn { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.4); }
+  .banner.err { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.45); }
+  .banner h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .banner p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  /* Two-column Hero Cards */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .card-title { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card-desc { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+
+  /* Live Ad Box */
+  .live-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .live-box.alert {
+    border-color: rgba(239, 68, 68, 0.7);
+    background: linear-gradient(180deg, rgba(239,68,68,0.14), rgba(25,35,59,0.9));
+  }
+  .live-pkg {
+    font-family: var(--mono);
+    font-size: 14px; font-weight: 700;
+    color: #fca5a5;
+    word-break: break-all;
+  }
+  .live-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+  .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+  .pulse {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); animation: pulseAnim 1.4s infinite;
+  }
+  @keyframes pulseAnim {
+    0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+    100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  }
+
+  /* Quick Remove Form */
+  .quick-row {
+    display: flex; gap: 8px; margin-bottom: 10px;
+  }
+  .quick-row input { flex: 1; font-family: var(--mono); }
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 0;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 10px 16px; cursor: pointer; font-weight: 600; color: var(--muted);
+    border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap;
+    background: transparent; border-top: none; border-left: none; border-right: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: #60a5fa; border-bottom-color: var(--primary); }
+  .tab .badge-cnt {
+    margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11px;
+    background: rgba(59,130,246,0.18); color: #93c5fd;
+  }
+  .tab .badge-cnt.danger { background: rgba(239,68,68,0.22); color: #fca5a5; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Stats Strip */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .stat:hover { border-color: #466094; }
+  .stat .num { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .stat .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .stat.danger .num { color: #f87171; }
+  .stat.warn .num { color: #fbbf24; }
+  .stat.purple .num { color: #c084fc; }
+  .stat.ok .num { color: #34d399; }
+
+  /* Filter Toolbar */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer;
+  }
+  .pill.active { background: rgba(59,130,246,0.2); border-color: var(--primary); color: #93c5fd; }
+
+  .search-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search-wrap input { min-width: 240px; }
+
+  .batch-bar {
+    display: none;
+    align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 10px 14px; margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+  }
+  .batch-bar.show { display: flex; }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #0e1526;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 10px 12px; text-align: left;
+    border-bottom: 1px solid rgba(37, 51, 82, 0.6);
+    vertical-align: middle;
+  }
+  th {
+    background: var(--panel-2); font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.4px;
+    position: sticky; top: 0;
+  }
+  tr:hover td { background: rgba(59, 130, 246, 0.05); }
+  tr.risk-critical td { background: rgba(239, 68, 68, 0.07); }
+  tr.risk-high td { background: rgba(245, 158, 11, 0.05); }
+
+  .pkg-name {
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    color: #e2e8f0; cursor: pointer;
+  }
+  .pkg-name:hover { color: #60a5fa; text-decoration: underline; }
+  .pkg-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    margin: 2px 4px 2px 0;
+  }
+  .tag-critical { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+  .tag-high { background: rgba(245,158,11,0.22); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+  .tag-medium { background: rgba(168,85,247,0.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
+  .tag-low { background: rgba(100,116,139,0.2); color: #cbd5e1; }
+  .tag-safe { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .tag-sys { background: rgba(59,130,246,0.16); color: #93c5fd; }
+
+  .reasons-list { font-size: 12px; color: #cbd5e1; margin: 4px 0 0; padding-left: 16px; }
+  .reasons-list li { margin-bottom: 2px; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  /* Shortcuts & Hijackers Grid */
+  .shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .shortcut-card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .shortcut-card h4 { margin: 0 0 4px; font-size: 13.5px; }
+  .shortcut-card p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .hijack-list { display: flex; flex-direction: column; gap: 8px; }
+  .hijack-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+  }
+  .hijack-item code { font-family: var(--mono); font-size: 12.5px; color: #fca5a5; word-break: break-all; }
+
+  /* Console / Log */
+  .terminal-box {
+    background: #070b15;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #94a3b8;
+    max-height: 240px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log-ok { color: #34d399; }
+  .log-err { color: #f87171; }
+  .log-cmd { color: #60a5fa; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(5, 8, 18, 0.78); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 640px; width: 100%; max-height: 86vh; overflow-y: auto;
+    padding: 18px 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .kv-grid { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv-grid .k { color: var(--muted); }
+  .kv-grid .v { font-family: var(--mono); word-break: break-all; }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed; right: 18px; bottom: 18px; z-index: 120;
+    display: flex; flex-direction: column; gap: 8px; max-width: 420px;
+  }
+  .toast {
+    background: #172238; border: 1px solid var(--border); color: var(--text);
+    padding: 11px 14px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    font-size: 13px; animation: slideIn 0.2s ease;
+  }
+  .toast.ok { border-left: 4px solid var(--ok); }
+  .toast.err { border-left: 4px solid var(--danger); }
+  .toast.warn { border-left: 4px solid var(--warn); }
+  @keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .empty-state {
+    text-align: center; padding: 34px 16px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">🛡</div>
+    <div>
+      <h1>ADB Adware &amp; Virus Remover <span style="font-size:11px;color:#93c5fd;font-weight:600">v1.0</span></h1>
+      <div class="sub" data-i18n="subtitle">ဖုန်းကြော်ငြာ Virus များကို USB ADB ဖြင့် PC မှ ချက်ချင်းရှာဖွေဖျက်ဆီးစက်</div>
+    </div>
+  </div>
+
+  <div class="top-controls">
+    <div class="device-select-wrap">
+      <span id="devDot" class="status-dot"></span>
+      <select id="deviceSelect" title="Connected Android Device">
+        <option value="">-- ဖုန်းမချိတ်ရသေးပါ (No Device) --</option>
+      </select>
+    </div>
+    <button class="btn" id="btnRefreshDevices" onclick="refreshDevices(true)" data-i18n="btnRefresh">🔄 ပြန်စစ်</button>
+    <button class="btn btn-primary" id="btnScanNow" onclick="scanDevice()" data-i18n="btnScan">🔍 Scan စစ်မည်</button>
+    <button class="btn" onclick="openHelpModal()" data-i18n="btnHelp">❓ အကူအညီ</button>
+    <button class="btn" id="btnLang" onclick="toggleLang()">EN</button>
+    <button class="btn btn-ghost" onclick="exitApp()" title="Exit App" data-i18n="btnExit">✕ ပိတ်</button>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Missing ADB Banner -->
+  <section id="adbMissingBanner" class="banner warn">
+    <div>
+      <h3 data-i18n="adbMissingTitle">⚠️ ADB (adb.exe) မတွေ့သေးပါ</h3>
+      <p data-i18n="adbMissingDesc">ဖုန်းနှင့်ချိတ်ဆက်ရန် Google Official Android Platform-Tools (adb.exe) လိုအပ်ပါသည်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။</p>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="customAdbPath" placeholder="သို့မဟုတ် adb.exe ရှိသော Path ထည့်ပါ (ဥပမာ C:\platform-tools\adb.exe)" style="min-width:340px;">
+        <button class="btn btn-sm" onclick="saveCustomAdbPath()" data-i18n="btnUsePath">Path သုံးမည်</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnDownloadAdb" onclick="downloadAdb()" data-i18n="btnDownloadAdb">⬇ Google ADB Auto-Download</button>
+  </section>
+
+  <!-- Device Help / Unauthorized Banner -->
+  <section id="deviceAlertBanner" class="banner err">
+    <div>
+      <h3 id="deviceAlertTitle">📱 ဖုန်းမချိတ်ဆက်ရသေးပါ</h3>
+      <p id="deviceAlertDesc">USB ကြိုးချိတ်ပြီး ဖုန်းတွင် USB Debugging ဖွင့်ထားပါ။ ဖုန်း Screen တွင် "Allow USB debugging" တက်လာပါက Allow နှိပ်ပါ။</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-warn" onclick="restartAdbServer()" data-i18n="btnRestartAdb">♻ ADB Server ပြန်စ</button>
+      <button class="btn" onclick="openHelpModal()" data-i18n="btnHowToConnect">ချိတ်နည်းကြည့်မည်</button>
+    </div>
+  </section>
+
+  <!-- Hero Grid: Live Ad Detector + Quick Direct Remove -->
+  <section class="hero-grid">
+    <!-- Live Foreground / Overlay Ad Detector -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span>🎯</span>
+          <span data-i18n="liveTitle">လက်ရှိ Screen ပေါ်တက်နေသော ကြော်ငြာ App ဖမ်းစက် (Live Ad Detector)</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-sm" id="btnLiveToggle" onclick="toggleLiveMonitor()">
+            <span id="liveToggleText" data-i18n="btnStartLive">▶ Live Monitor ဖွင့်</span>
+          </button>
+          <button class="btn btn-sm" onclick="detectLiveAd(true)" data-i18n="btnDetectNow">⚡ ခုချက်ချင်းစစ်</button>
+        </div>
+      </div>
+      <p class="card-desc" data-i18n="liveDesc">ဖုန်းပေါ်တွင် ကြော်ငြာတက်လာသည့်အချိန် "ခုချက်ချင်းစစ်" သို့မဟုတ် "Live Monitor" ဖွင့်ထားပါက ကြော်ငြာပြနေသော App ၏ Package Name ကို တန်းဖမ်းပြပြီး ၁ ချက်တည်းဖျက်နိုင်ပါသည်။</p>
+
+      <div id="liveBox" class="live-box">
+        <div id="liveStatusLine" style="color:var(--muted);" data-i18n="liveIdle">ဖုန်းချိတ်ပြီး စစ်ဆေးရန် အသင့်ဖြစ်နေပါသည်...</div>
+        <div id="livePkgDisplay" class="live-pkg" style="display:none;"></div>
+        <div id="liveMeta" class="live-meta"></div>
+        <div id="liveActions" class="live-actions" style="display:none;">
+          <button class="btn btn-danger btn-sm" onclick="actionLiveAd('nuke')" data-i18n="btnNukeLive">💣 ချက်ချင်းအပြီးဖျက် (Nuke)</button>
+          <button class="btn btn-warn btn-sm" onclick="actionLiveAd('force_stop')" data-i18n="btnStop">⏹ ရပ်တန့် (Force Stop)</button>
+          <button class="btn btn-sm" onclick="actionLiveAd('deny_overlay')" data-i18n="btnDenyOverlay">🚫 Popup ပိတ်</button>
+          <button class="btn btn-sm" onclick="inspectLiveAd()" data-i18n="btnInfo">ℹ အသေးစိတ်</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Direct Package Remove -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span>⚡</span>
+          <span data-i18n="quickTitle">သိပြီးသား Ads App ကို တိုက်ရိုက်ဖျက် (Quick Remove)</span>
+        </div>
+      </div>
+      <p class="card-desc" data-i18n="quickDesc">ဖျက်ချင်သည့် Ads App ၏ Package Name ကို သိထားပြီးပါက အောက်တွင် ရိုက်ထည့်ပြီး Settings ဝင်စရာမလိုဘဲ ချက်ချင်းဖျက်နိုင်ပါသည်။</p>
+      <div class="quick-row">
+        <input type="text" id="quickPkgInput" list="pkgDatalist" placeholder="ဥပမာ: com.cleaner.booster.adware">
+        <datalist id="pkgDatalist"></datalist>
+      </div>
+      <div class="quick-btns">
+        <button class="btn btn-danger" onclick="quickAction('nuke')" data-i18n="btnNuke">💣 အပြီးဖျက် (Nuke)</button>
+        <button class="btn btn-warn" onclick="quickAction('uninstall')" data-i18n="btnUninstall">🗑 Uninstall</button>
+        <button class="btn" onclick="quickAction('disable')" data-i18n="btnDisable">❄ ပိတ်ထား (Disable)</button>
+        <button class="btn" onclick="quickAction('force_stop')" data-i18n="btnStop">⏹ Stop</button>
+        <button class="btn btn-ok" onclick="quickAction('enable')" data-i18n="btnEnable">✅ ပြန်ဖွင့်</button>
+      </div>
+      <div style="margin-top:10px; font-size:11.5px; color:var(--muted);" data-i18n="nukeHint">
+        💡 <b>Nuke</b> သည် Overlay ပိတ် → Accessibility/Admin ဖြုတ် → Force Stop → Clear Data → Uninstall ကို တစ်ဆက်တည်း လုပ်ဆောင်ပေးပါသည်။
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Tabs Card -->
+  <section class="card" style="padding-top:6px;">
+    <div class="tabs">
+      <button class="tab active" data-tab="apps" onclick="switchTab('apps')">
+        <span data-i18n="tabApps">📦 App စာရင်း &amp; Auto Scan</span>
+        <span id="badgeSuspicious" class="badge-cnt danger">0</span>
+      </button>
+      <button class="tab" data-tab="hijackers" onclick="switchTab('hijackers')">
+        <span data-i18n="tabHijackers">🔐 Accessibility / Admin / Overlay</span>
+        <span id="badgeHijackers" class="badge-cnt">0</span>
+      </button>
+      <button class="tab" data-tab="rescue" onclick="switchTab('rescue')">
+        <span data-i18n="tabRescue">🚑 ကယ်ဆယ်ရေး ခလုတ်များ &amp; Terminal</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: APPS & SCANNER -->
+    <div id="tab-apps" class="tab-panel active" style="padding-top:14px;">
+      <div class="stats-grid">
+        <div class="stat" onclick="setFilter('all')">
+          <div class="num" id="statThird">0</div>
+          <div class="lbl" data-i18n="statThird">သွင်းထားသော Apps (3rd-Party)</div>
+        </div>
+        <div class="stat danger" onclick="setFilter('suspicious')">
+          <div class="num" id="statSuspicious">0</div>
+          <div class="lbl" data-i18n="statSuspicious">Adware သံသယရှိ Apps</div>
+        </div>
+        <div class="stat warn" onclick="setFilter('overlay')">
+          <div class="num" id="statOverlay">0</div>
+          <div class="lbl" data-i18n="statOverlay">Popup တင်ခွင့်ရှိ (Overlay)</div>
+        </div>
+        <div class="stat purple" onclick="setFilter('hidden')">
+          <div class="num" id="statHidden">0</div>
+          <div class="lbl" data-i18n="statHidden">Icon ဖျောက်ထား (Hidden)</div>
+        </div>
+        <div class="stat" onclick="setFilter('sideloaded')">
+          <div class="num" id="statSideloaded">0</div>
+          <div class="lbl" data-i18n="statSideloaded">Play Store ပြင်ပ (APK)</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all" onclick="setFilter('all')" data-i18n="fAll">အားလုံး</button>
+          <button class="pill" data-filter="suspicious" onclick="setFilter('suspicious')" data-i18n="fSuspicious">⚠ သံသယရှိ</button>
+          <button class="pill" data-filter="overlay" onclick="setFilter('overlay')" data-i18n="fOverlay">🪟 Overlay Popup</button>
+          <button class="pill" data-filter="hidden" onclick="setFilter('hidden')" data-i18n="fHidden">👻 Hidden Icon</button>
+          <button class="pill" data-filter="sideloaded" onclick="setFilter('sideloaded')" data-i18n="fSideloaded">📥 APK ပြင်ပသွင်း</button>
+          <button class="pill" data-filter="disabled" onclick="setFilter('disabled')" data-i18n="fDisabled">❄ Disabled</button>
+        </div>
+
+        <div class="search-wrap">
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="chkIncludeSystem" onchange="scanDevice()">
+            <span data-i18n="chkSystem">System Apps ပါပြမည်</span>
+          </label>
+          <input type="text" id="searchInput" oninput="renderPackages()" placeholder="🔍 Package Name ရှာရန်...">
+        </div>
+      </div>
+
+      <!-- Batch Action Bar -->
+      <div id="batchBar" class="batch-bar">
+        <div><strong id="selectedCount">0</strong> <span data-i18n="selectedLabel">ခု ရွေးချယ်ထားသည်</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm" onclick="batchAction('nuke')" data-i18n="btnBatchNuke">💣 ရွေးထားတာအကုန် အပြီးဖျက် (Nuke)</button>
+          <button class="btn btn-warn btn-sm" onclick="batchAction('disable')" data-i18n="btnBatchDisable">❄ Disable လုပ်မည်</button>
+          <button class="btn btn-sm" onclick="batchAction('deny_overlay')" data-i18n="btnBatchOverlay">🚫 Popup ပိတ်မည်</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearSelection()" data-i18n="btnClearSel">မရွေးတော့ပါ</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" id="chkSelectAll" onchange="toggleSelectAll(this.checked)"></th>
+              <th data-i18n="colPackage">Package Name</th>
+              <th data-i18n="colRisk">အန္တရာယ်အဆင့် &amp; အကြောင်းရင်း</th>
+              <th style="width:270px;" data-i18n="colActions">လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="pkgTableBody">
+            <tr><td colspan="4" class="empty-state" data-i18n="emptyScan">ဖုန်းချိတ်ပြီး "Scan စစ်မည်" ခလုတ်ကို နှိပ်ပါ။</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: HIJACKERS (ACCESSIBILITY / ADMIN / OVERLAY) -->
+    <div id="tab-hijackers" class="tab-panel" style="padding-top:14px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px;">
+        <div class="card" style="background:#0f172a;">
+          <div class="card-head">
+            <div class="card-title">♿ Accessibility Services (Settings ပိတ်ဆို့တတ်သော Services)</div>
+            <button class="btn btn-danger btn-sm" onclick="runShortcut('clear_accessibility')" data-i18n="btnClearAcc">အားလုံးပိတ်မည်</button>
+          </div>
+          <p class="card-desc">Virus များသည် Accessibility ခွင့်ပြုချက်ယူပြီး Settings ဖွင့်မရအောင်/Uninstall နှိပ်မရအောင် အလိုအလျောက် Back နှိပ်တတ်ပါသည်။</p>
+          <div id="accList" class="hijack-list"><div class="empty-state">မတွေ့ပါ</div></div>
+        </div>
+
+        <div class="card" style="background:#0f172a;">
+          <div class="card-head">
+            <div class="card-title">🛡️ Active Device Admins (ဖျက်မရအောင် Lock ချထားသော Admins)</div>
+          </div>
+          <p class="card-desc">Device Admin ဖြစ်နေသော Adware များကို ပုံမှန် Uninstall ဖျက်မရပါ။ ဤနေရာမှ Admin ဖြုတ်ပြီး ဖျက်နိုင်ပါသည်။</p>
+          <div id="adminList" class="hijack-list"><div class="empty-state">မတွေ့ပါ</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="background:#0f172a; margin-top:16px;">
+        <div class="card-head">
+          <div class="card-title">🪟 Display Over Other Apps (Popup ကြော်ငြာတင်ခွင့်ရှိသော Apps)</div>
+        </div>
+        <div id="overlayList" class="hijack-list"><div class="empty-state">မတွေ့ပါ</div></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: RESCUE SHORTCUTS & TERMINAL -->
+    <div id="tab-rescue" class="tab-panel" style="padding-top:14px;">
+      <div class="shortcut-grid">
+        <div class="shortcut-card">
+          <div>
+            <h4>⚙️ Settings တိုက်ရိုက်ဖွင့်မည်</h4>
+            <p>ဖုန်းတွင် Settings Icon နှိပ်မရပါက PC မှ ADB ဖြင့် အတင်းဖွင့်ပေးမည်။</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="runShortcut('open_settings')">Settings ဖွင့်</button>
+        </div>
+
+        <div class="shortcut-card">
+          <div>
+            <h4>📱 Installed Apps စာရင်းဖွင့်</h4>
+            <p>ဖုန်းထဲရှိ App Manager စာမျက်နှာကို တိုက်ရိုက်ဖွင့်ပေးမည်။</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="runShortcut('open_apps')">Apps စာရင်းဖွင့်</button>
+        </div>
+
+        <div class="shortcut-card">
+          <div>
+            <h4>🚫 Accessibility Hijack အားလုံးဖြုတ်</h4>
+            <p>Settings ဝင်တိုင်း ပြန်ထွက်သွားသော Virus ပိတ်ဆို့မှုကို ချက်ချင်းဖြုတ်မည်။</p>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="runShortcut('clear_accessibility')">Accessibility အားလုံးပိတ်</button>
+        </div>
+
+        <div class="shortcut-card">
+          <div>
+            <h4>🪟 Overlay Settings ဖွင့်</h4>
+            <p>"Display over other apps" ခွင့်ပြုချက်စာရင်းကို ဖွင့်ပေးမည်။</p>
+          </div>
+          <button class="btn btn-sm" onclick="runShortcut('open_overlay_settings')">Overlay Settings</button>
+        </div>
+
+        <div class="shortcut-card">
+          <div>
+            <h4>🏠 Home / ◀ Back နှိပ်ပေးမည်</h4>
+            <p>Touch နှိပ်မရဘဲ ကြော်ငြာပိတ်မရဖြစ်နေလျှင် PC မှ နှိပ်ပေးနိုင်သည်။</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="runShortcut('go_home')">🏠 Home</button>
+            <button class="btn btn-sm" onclick="runShortcut('press_back')">◀ Back</button>
+          </div>
+        </div>
+
+        <div class="shortcut-card">
+          <div>
+            <h4>🛡️ Safe Mode / Reboot</h4>
+            <p>ကြော်ငြာ App များ မတက်စေရန် Safe Mode သို့မဟုတ် ပုံမှန် Reboot လုပ်မည်။</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-warn btn-sm" onclick="confirmShortcut('safe_mode', 'Safe Mode ဝင်ရန် ဖုန်းကို Reboot လုပ်မည်လား?')">Safe Mode</button>
+            <button class="btn btn-sm" onclick="confirmShortcut('reboot', 'ဖုန်းကို Reboot ပြန်လုပ်မည်လား?')">🔄 Reboot</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="background:#0f172a;">
+        <div class="card-head">
+          <div class="card-title">💻 Custom ADB Shell Terminal (Advanced)</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="restartAdbServer()">♻ Restart ADB Server</button>
+            <button class="btn btn-sm" onclick="clearLogs()">🧹 Clear Log</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="shellInput" style="flex:1; font-family:var(--mono);" placeholder="ဥပမာ: pm list packages -3  (သို့)  pm uninstall --user 0 com.example.adware" onkeydown="if(event.key==='Enter') runCustomShell()">
+          <button class="btn btn-primary" onclick="runCustomShell()">▶ Run</button>
+        </div>
+        <div id="logBox" class="terminal-box">ADB Adware &amp; Virus Remover Ready.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Package Inspector Modal -->
+<div id="inspectModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('inspectModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="inspectTitle">Package Info</h3>
+      <button class="btn btn-sm" onclick="closeModal('inspectModal')">✕</button>
+    </div>
+    <div id="inspectBody">Loading...</div>
+  </div>
+</div>
+
+<!-- Help / Troubleshooting Modal -->
+<div id="helpModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('helpModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📖 အသုံးပြုနည်း နှင့် အရေးပေါ်ဖြေရှင်းနည်း (Myanmar Guide)</h3>
+      <button class="btn btn-sm" onclick="closeModal('helpModal')">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; font-size:13.5px;">
+      <div>
+        <strong>၁။ ဖုန်းချိတ်ဆက်နည်း (USB ADB)</strong>
+        <ol style="margin:6px 0 0; padding-left:20px; color:#cbd5e1;">
+          <li>ဖုန်းကို USB ကြိုးကောင်းကောင်းဖြင့် PC တွင် ချိတ်ပါ (Data Transfer ရသောကြိုး ဖြစ်ရမည်)။</li>
+          <li>ဖုန်းတွင် <b>USB Debugging</b> ဖွင့်ထားရမည်။ Screen တွင် <i>"Allow USB debugging?"</i> တက်လာပါက <b>Allow</b> နှိပ်ပါ။</li>
+          <li>PC တွင် Android USB Driver (Samsung / Xiaomi / Oppo / Universal ADB Driver) ရှိထားရမည်။</li>
+        </ol>
+      </div>
+      <div>
+        <strong>၂။ ကြော်ငြာတွေတက်လွန်းလို့ USB Debugging (သို့) Allow နှိပ်မရရင် ဘာလုပ်မလဲ?</strong>
+        <ul style="margin:6px 0 0; padding-left:20px; color:#cbd5e1;">
+          <li><b>Safe Mode ဝင်ပါ:</b> ဖုန်း Power ပိတ်ပါ → ပြန်ဖွင့်ပြီး Logo တက်လာချိန် <b>Volume Down (အသံတိုးခလုတ်)</b> ကို Lock Screen ရောက်သည်အထိ ဖိထားပါ။ (သို့မဟုတ် Power ခလုတ်ဖိ → <i>Power Off</i> စာတန်းကို ကြာကြာဖိထား → <i>Safe Mode</i> နှိပ်ပါ)။</li>
+          <li>Safe Mode ထဲရောက်လျှင် <b>ကြော်ငြာ App အားလုံး ရပ်သွားမည်</b> ဖြစ်သဖြင့် Settings → Developer Options → USB Debugging ဖွင့်ပြီး ဤ Software ဖြင့် စိတ်ကြိုက်စစ်ဆေး ဖျက်နိုင်ပါသည်။</li>
+        </ul>
+      </div>
+      <div>
+        <strong>၃။ ကြော်ငြာ App ကို ဘယ်လိုရှာဖျက်မလဲ?</strong>
+        <ul style="margin:6px 0 0; padding-left:20px; color:#cbd5e1;">
+          <li><b>နည်းလမ်း (က):</b> ကြော်ငြာတက်နေချိန် <b>Live Ad Detector → ခုချက်ချင်းစစ်</b> ကိုနှိပ်ပါ။ တက်နေသော ကြော်ငြာ App ကို အနီရောင်ဖြင့် ပြပေးပြီး <b>💣 Nuke</b> နှိပ်၍ ချက်ချင်းဖျက်နိုင်သည်။</li>
+          <li><b>နည်းလမ်း (ခ):</b> <b>Scan စစ်မည်</b> နှိပ်ပြီး <b>⚠ သံသယရှိ</b> / <b>👻 Hidden Icon</b> / <b>🪟 Overlay Popup</b> App များကို ရွေးဖျက်ပါ။</li>
+          <li><b>နည်းလမ်း (ဂ):</b> App နာမည်သိပြီးသားဖြစ်ပါက <b>Quick Remove</b> အကွက်တွင် Package Name ရိုက်ထည့်ပြီး <b>💣 Nuke</b> နှိပ်ပါ။</li>
+        </ul>
+      </div>
+      <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; padding:10px; font-size:12.5px;">
+        ⚠️ <b>သတိပြုရန်:</b> <code>SYSTEM SAFE</code> အစိမ်းရောင်တံဆိပ်ပါသော Android Core System App များကို မဖျက်ပါနှင့်။ 3rd-Party App နှင့် သံသယရှိ Adware များကိုသာ ဖျက်ပါ။
+      </div>
+      <div id="adbPathInfo" style="font-size:12px; color:var(--muted); font-family:var(--mono);"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+let currentLang = 'my';
+let adbFound = false;
+let devices = [];
+let selectedSerial = '';
+let scanData = null;
+let activeFilter = 'all';
+let selectedPkgs = new Set();
+let liveTimer = null;
+let lastLivePkg = '';
+
+const i18n = {
+  my: {
+    subtitle: 'ဖုန်းကြော်ငြာ Virus များကို USB ADB ဖြင့် PC မှ ချက်ချင်းရှာဖွေဖျက်ဆီးစက်',
+    btnRefresh: '🔄 ပြန်စစ်',
+    btnScan: '🔍 Scan စစ်မည်',
+    btnHelp: '❓ အကူအညီ',
+    btnExit: '✕ ပိတ်',
+    adbMissingTitle: '⚠️ ADB (adb.exe) မတွေ့သေးပါ',
+    adbMissingDesc: 'ဖုန်းနှင့်ချိတ်ဆက်ရန် Google Official Android Platform-Tools (adb.exe) လိုအပ်ပါသည်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။',
+    btnDownloadAdb: '⬇ Google ADB Auto-Download',
+    btnUsePath: 'Path သုံးမည်',
+    btnRestartAdb: '♻ ADB Server ပြန်စ',
+    btnHowToConnect: 'ချိတ်နည်းကြည့်မည်',
+    liveTitle: 'လက်ရှိ Screen ပေါ်တက်နေသော ကြော်ငြာ App ဖမ်းစက် (Live Ad Detector)',
+    liveDesc: 'ဖုန်းပေါ်တွင် ကြော်ငြာတက်လာသည့်အချိန် "ခုချက်ချင်းစစ်" သို့မဟုတ် "Live Monitor" ဖွင့်ထားပါက ကြော်ငြာပြနေသော App ၏ Package Name ကို တန်းဖမ်းပြပြီး ၁ ချက်တည်းဖျက်နိုင်ပါသည်။',
+    btnStartLive: '▶ Live Monitor ဖွင့်',
+    btnStopLive: '⏹ Live Monitor ပိတ်',
+    btnDetectNow: '⚡ ခုချက်ချင်းစစ်',
+    liveIdle: 'ဖုန်းချိတ်ပြီး စစ်ဆေးရန် အသင့်ဖြစ်နေပါသည်...',
+    btnNukeLive: '💣 ချက်ချင်းအပြီးဖျက် (Nuke)',
+    btnStop: '⏹ ရပ်တန့်',
+    btnDenyOverlay: '🚫 Popup ပိတ်',
+    btnInfo: 'ℹ အသေးစိတ်',
+    quickTitle: 'သိပြီးသား Ads App ကို တိုက်ရိုက်ဖျက် (Quick Remove)',
+    quickDesc: 'ဖျက်ချင်သည့် Ads App ၏ Package Name ကို သိထားပြီးပါက အောက်တွင် ရိုက်ထည့်ပြီး Settings ဝင်စရာမလိုဘဲ ချက်ချင်းဖျက်နိုင်ပါသည်။',
+    btnNuke: '💣 အပြီးဖျက် (Nuke)',
+    btnUninstall: '🗑 Uninstall',
+    btnDisable: '❄ Disable',
+    btnEnable: '✅ ပြန်ဖွင့်',
+    nukeHint: '💡 Nuke သည် Overlay ပိတ် → Accessibility/Admin ဖြုတ် → Force Stop → Clear Data → Uninstall ကို တစ်ဆက်တည်း လုပ်ဆောင်ပေးပါသည်။',
+    tabApps: '📦 App စာရင်း & Auto Scan',
+    tabHijackers: '🔐 Accessibility / Admin / Overlay',
+    tabRescue: '🚑 ကယ်ဆယ်ရေး ခလုတ်များ & Terminal',
+    statThird: 'သွင်းထားသော Apps (3rd-Party)',
+    statSuspicious: 'Adware သံသယရှိ Apps',
+    statOverlay: 'Popup တင်ခွင့်ရှိ (Overlay)',
+    statHidden: 'Icon ဖျောက်ထား (Hidden)',
+    statSideloaded: 'Play Store ပြင်ပ (APK)',
+    fAll: 'အားလုံး',
+    fSuspicious: '⚠ သံသယရှိ',
+    fOverlay: '🪟 Overlay Popup',
+    fHidden: '👻 Hidden Icon',
+    fSideloaded: '📥 APK ပြင်ပသွင်း',
+    fDisabled: '❄ Disabled',
+    chkSystem: 'System Apps ပါပြမည်',
+    selectedLabel: 'ခု ရွေးချယ်ထားသည်',
+    btnBatchNuke: '💣 ရွေးထားတာအကုန် အပြီးဖျက် (Nuke)',
+    btnBatchDisable: '❄ Disable လုပ်မည်',
+    btnBatchOverlay: '🚫 Popup ပိတ်မည်',
+    btnClearSel: 'မရွေးတော့ပါ',
+    colPackage: 'Package Name',
+    colRisk: 'အန္တရာယ်အဆင့် & အကြောင်းရင်း',
+    colActions: 'လုပ်ဆောင်ချက်',
+    emptyScan: 'ဖုန်းချိတ်ပြီး "Scan စစ်မည်" ခလုတ်ကို နှိပ်ပါ။',
+    btnClearAcc: 'အားလုံးပိတ်မည်',
+  },
+  en: {
+    subtitle: 'Remove stubborn Android pop-up adware & viruses from PC via USB ADB',
+    btnRefresh: '🔄 Refresh',
+    btnScan: '🔍 Scan Phone',
+    btnHelp: '❓ Help Guide',
+    btnExit: '✕ Exit',
+    adbMissingTitle: '⚠️ ADB (adb.exe) Not Found',
+    adbMissingDesc: 'Official Google Android Platform-Tools (adb.exe) is required to communicate with your phone. Click below to auto-download.',
+    btnDownloadAdb: '⬇ Auto-Download Google ADB',
+    btnUsePath: 'Use Path',
+    btnRestartAdb: '♻ Restart ADB',
+    btnHowToConnect: 'Setup Guide',
+    liveTitle: 'Live Screen Ad Detector',
+    liveDesc: 'When an ad pops up on the phone screen, click "Detect Now" or enable "Live Monitor" to instantly capture the offending package and remove it in 1 click.',
+    btnStartLive: '▶ Start Live Monitor',
+    btnStopLive: '⏹ Stop Live Monitor',
+    btnDetectNow: '⚡ Detect Now',
+    liveIdle: 'Connect your phone to monitor foreground & overlay ads...',
+    btnNukeLive: '💣 Nuke Adware Now',
+    btnStop: '⏹ Force Stop',
+    btnDenyOverlay: '🚫 Deny Popup',
+    btnInfo: 'ℹ Inspect',
+    quickTitle: 'Quick Direct Package Remove',
+    quickDesc: 'Already know the adware package name? Enter it below to force-stop, revoke permissions, and uninstall directly without opening phone Settings.',
+    btnNuke: '💣 Nuke (Full Kill)',
+    btnUninstall: '🗑 Uninstall',
+    btnDisable: '❄ Disable',
+    btnEnable: '✅ Enable',
+    nukeHint: '💡 Nuke revokes Overlay → strips Accessibility/Device Admin → Force Stops → Clears Data → Uninstalls automatically.',
+    tabApps: '📦 Apps & Adware Scan',
+    tabHijackers: '🔐 Accessibility / Admin / Overlay',
+    tabRescue: '🚑 Rescue Shortcuts & Terminal',
+    statThird: '3rd-Party Apps',
+    statSuspicious: 'Suspicious Adware',
+    statOverlay: 'Overlay Popup Apps',
+    statHidden: 'Hidden Icon Apps',
+    statSideloaded: 'Sideloaded APKs',
+    fAll: 'All',
+    fSuspicious: '⚠ Suspicious',
+    fOverlay: '🪟 Overlay Popup',
+    fHidden: '👻 Hidden Icon',
+    fSideloaded: '📥 Sideloaded',
+    fDisabled: '❄ Disabled',
+    chkSystem: 'Include System Apps',
+    selectedLabel: 'selected',
+    btnBatchNuke: '💣 Nuke All Selected',
+    btnBatchDisable: '❄ Disable Selected',
+    btnBatchOverlay: '🚫 Deny Overlay',
+    btnClearSel: 'Clear',
+    colPackage: 'Package Name',
+    colRisk: 'Risk Level & Detection Reasons',
+    colActions: 'Actions',
+    emptyScan: 'Connect phone and click "Scan Phone" to analyze installed apps.',
+    btnClearAcc: 'Disable All',
+  }
+};
+
+function t(key) { return (i18n[currentLang] && i18n[currentLang][key]) || key; }
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+  });
+  document.getElementById('btnLang').textContent = currentLang === 'my' ? 'EN' : 'မြန်မာ';
+  document.getElementById('liveToggleText').textContent = liveTimer ? t('btnStopLive') : t('btnStartLive');
+}
+
+function toggleLang() {
+  currentLang = currentLang === 'my' ? 'en' : 'my';
+  applyLang();
+}
+
+function toast(msg, type = 'ok') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 4200);
+}
+
+function appendLog(text, cls = '') {
+  const box = document.getElementById('logBox');
+  const span = document.createElement('div');
+  if (cls) span.className = cls;
+  const ts = new Date().toLocaleTimeString();
+  span.textContent = `[${ts}] ${text}`;
+  box.appendChild(span);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLogs() {
+  document.getElementById('logBox').innerHTML = '';
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts
+  });
+  const data = await res.json();
+  if (!res.ok && !data.error) throw new Error('HTTP ' + res.status);
+  return data;
+}
+
+async function init() {
+  applyLang();
+  try {
+    const st = await api('/api/status');
+    adbFound = st.adbFound;
+    document.getElementById('adbMissingBanner').classList.toggle('show', !adbFound);
+    document.getElementById('adbPathInfo').textContent = adbFound
+      ? `ADB Path: ${st.adbPath} (${st.adbVersion})`
+      : `App Dir: ${st.appDir} (ADB not installed yet)`;
+    if (adbFound) {
+      appendLog(`ADB Ready: ${st.adbPath}`, 'log-ok');
+      await refreshDevices(false);
+    }
+  } catch (e) {
+    toast('Backend connection error: ' + e.message, 'err');
+  }
+}
+
+async function downloadAdb() {
+  const btn = document.getElementById('btnDownloadAdb');
+  btn.disabled = true;
+  btn.textContent = '⏳ ဒေါင်းလုဒ်ဆွဲနေသည် (ခဏစောင့်ပါ)...';
+  appendLog('Downloading Google Android Platform-Tools...', 'log-cmd');
+  try {
+    const res = await api('/api/adb/download', { method: 'POST' });
+    if (!res.ok) throw new Error(res.error);
+    toast(res.message || 'ADB Downloaded!', 'ok');
+    appendLog('ADB installed at: ' + res.adbPath, 'log-ok');
+    adbFound = true;
+    document.getElementById('adbMissingBanner').classList.remove('show');
+    document.getElementById('adbPathInfo').textContent = `ADB Path: ${res.adbPath} (${res.adbVersion})`;
+    await refreshDevices(true);
+  } catch (e) {
+    toast('ADB Download Error: ' + e.message, 'err');
+    appendLog('Download failed: ' + e.message, 'log-err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('btnDownloadAdb');
+  }
+}
+
+async function saveCustomAdbPath() {
+  const p = document.getElementById('customAdbPath').value.trim();
+  if (!p) return;
+  try {
+    const res = await api('/api/adb/path', { method: 'POST', body: JSON.stringify({ path: p }) });
+    if (!res.ok) throw new Error(res.error);
+    adbFound = true;
+    document.getElementById('adbMissingBanner').classList.remove('show');
+    toast('ADB Path သတ်မှတ်ပြီးပါပြီ', 'ok');
+    await refreshDevices(true);
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function restartAdbServer() {
+  toast('ADB Server ပြန်စနေသည်...', 'warn');
+  try {
+    const res = await api('/api/adb/restart', { method: 'POST' });
+    appendLog('ADB server restarted: ' + (res.output || 'OK'), 'log-ok');
+    await refreshDevices(true);
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function refreshDevices(showToast = false) {
+  if (!adbFound) return;
+  try {
+    const res = await api('/api/devices');
+    if (!res.ok) throw new Error(res.error);
+    devices = res.devices || [];
+    const sel = document.getElementById('deviceSelect');
+    const prev = selectedSerial;
+    sel.innerHTML = '';
+
+    const dot = document.getElementById('devDot');
+    const banner = document.getElementById('deviceAlertBanner');
+    const alertTitle = document.getElementById('deviceAlertTitle');
+    const alertDesc = document.getElementById('deviceAlertDesc');
+
+    if (devices.length === 0) {
+      sel.innerHTML = '<option value="">-- ဖုန်းမချိတ်ရသေးပါ (No Device) --</option>';
+      selectedSerial = '';
+      dot.className = 'status-dot err';
+      banner.classList.add('show');
+      alertTitle.textContent = '📱 ဖုန်းမချိတ်ဆက်ရသေးပါ (No ADB Device)';
+      alertDesc.textContent = 'USB ကြိုးချိတ်ပြီး ဖုန်းတွင် USB Debugging ဖွင့်ထားပါ။ ကြော်ငြာကြောင့် Settings ဝင်မရလျှင် Safe Mode ဝင်ပြီး USB Debugging ဖွင့်ပါ။';
+      if (showToast) toast('ဖုန်းမတွေ့သေးပါ — USB Debugging စစ်ပါ', 'warn');
+      return;
+    }
+
+    devices.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.serial;
+      const label = [d.brand, d.model].filter(Boolean).join(' ') || d.serial;
+      const ver = d.androidVersion ? `Android ${d.androidVersion}` : d.state.toUpperCase();
+      opt.textContent = `${label} (${ver}) [${d.state}]`;
+      sel.appendChild(opt);
+    });
+
+    if (prev && devices.some(d => d.serial === prev)) {
+      selectedSerial = prev;
+    } else {
+      const ready = devices.find(d => d.state === 'device');
+      selectedSerial = ready ? ready.serial : devices[0].serial;
+    }
+    sel.value = selectedSerial;
+
+    const activeDev = devices.find(d => d.serial === selectedSerial);
+    if (activeDev && activeDev.state === 'device') {
+      dot.className = 'status-dot ok';
+      banner.classList.remove('show');
+      if (showToast) toast('ဖုန်းချိတ်ဆက်မိပါပြီ: ' + (activeDev.model || activeDev.serial), 'ok');
+      if (!scanData) {
+        scanDevice();
+      }
+    } else if (activeDev && activeDev.state === 'unauthorized') {
+      dot.className = 'status-dot warn';
+      banner.classList.add('show');
+      alertTitle.textContent = '🔐 ဖုန်း Screen တွင် "Allow USB Debugging" နှိပ်ပေးပါ (Unauthorized)';
+      alertDesc.textContent = 'ဖုန်းကို PC က သိနေပါပြီ။ ဖုန်း Screen တွင် ပေါ်နေသော "Allow USB debugging?" ကို Allow နှိပ်ပြီး "ပြန်စစ်" နှိပ်ပါ။ (ကြော်ငြာဖုံးနေပါက Safe Mode ဝင်ပြီး ချိတ်ပါ)';
+    } else {
+      dot.className = 'status-dot warn';
+      banner.classList.add('show');
+      alertTitle.textContent = `⚠️ Device State: ${activeDev ? activeDev.state : 'offline'}`;
+      alertDesc.textContent = 'USB ကြိုးဖြုတ်ပြီး ပြန်တပ်ပါ သို့မဟုတ် ADB Server ပြန်စပါ။';
+    }
+  } catch (e) {
+    toast('Device check failed: ' + e.message, 'err');
+  }
+}
+
+document.getElementById('deviceSelect').addEventListener('change', (e) => {
+  selectedSerial = e.target.value;
+  scanData = null;
+  if (selectedSerial) scanDevice();
+});
+
+function requireDevice() {
+  if (!adbFound) { toast('ADB မရှိသေးပါ — Auto-Download အရင်လုပ်ပါ', 'err'); return false; }
+  const dev = devices.find(d => d.serial === selectedSerial);
+  if (!dev) { toast('ဖုန်းအရင်ချိတ်ဆက်ပါ', 'warn'); return false; }
+  if (dev.state !== 'device') { toast('ဖုန်းတွင် Allow USB Debugging နှိပ်ပေးပါ (' + dev.state + ')', 'warn'); return false; }
+  return true;
+}
+
+async function scanDevice() {
+  if (!requireDevice()) return;
+  const btn = document.getElementById('btnScanNow');
+  btn.disabled = true;
+  btn.textContent = '⏳ စစ်ဆေးနေသည်...';
+  const incSys = document.getElementById('chkIncludeSystem').checked;
+  appendLog(`Scanning device ${selectedSerial} (includeSystem=${incSys})...`, 'log-cmd');
+  try {
+    const res = await api(`/api/scan?serial=${encodeURIComponent(selectedSerial)}&includeSystem=${incSys}`);
+    if (!res.ok) throw new Error(res.error);
+    scanData = res.scan;
+    selectedPkgs.clear();
+    updateStatsAndBadges();
+    populateDatalist();
+    renderLiveAd(scanData.liveAd);
+    renderPackages();
+    renderHijackers();
+    appendLog(`Scan done: ${scanData.stats.totalThirdParty} 3rd-party apps, ${scanData.stats.suspiciousCount} suspicious.`, 'log-ok');
+    toast(`စစ်ဆေးပြီးပါပြီ — သံသယရှိ App ${scanData.stats.suspiciousCount} ခု တွေ့ရှိသည်`, scanData.stats.suspiciousCount > 0 ? 'warn' : 'ok');
+  } catch (e) {
+    toast('Scan Error: ' + e.message, 'err');
+    appendLog('Scan failed: ' + e.message, 'log-err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('btnScan');
+  }
+}
+
+function updateStatsAndBadges() {
+  if (!scanData) return;
+  const st = scanData.stats;
+  document.getElementById('statThird').textContent = st.totalThirdParty;
+  document.getElementById('statSuspicious').textContent = st.suspiciousCount;
+  document.getElementById('statOverlay').textContent = st.overlayCount;
+  document.getElementById('statHidden').textContent = st.hiddenCount;
+  document.getElementById('statSideloaded').textContent = st.sideloadedCount;
+  document.getElementById('badgeSuspicious').textContent = st.suspiciousCount;
+  const hCount = (scanData.accessibilityServices?.length || 0) + (scanData.deviceAdmins?.length || 0) + (scanData.overlayPackages?.length || 0);
+  document.getElementById('badgeHijackers').textContent = hCount;
+}
+
+function populateDatalist() {
+  const dl = document.getElementById('pkgDatalist');
+  dl.innerHTML = '';
+  if (!scanData) return;
+  scanData.packages.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.packageName;
+    dl.appendChild(opt);
+  });
+}
+
+async function detectLiveAd(showNotice = false) {
+  if (!requireDevice()) return;
+  try {
+    const res = await api(`/api/live-ad?serial=${encodeURIComponent(selectedSerial)}`);
+    if (!res.ok) throw new Error(res.error);
+    renderLiveAd(res.liveAd);
+    if (showNotice) {
+      if (res.liveAd.suspectedAdPackage) {
+        toast('ဖမ်းမိပါပြီ: ' + res.liveAd.suspectedAdPackage, 'warn');
+      } else {
+        toast('လက်ရှိ Home/System Screen ပေါ်တွင် ရှိနေသည်', 'ok');
+      }
+    }
+  } catch (e) {
+    if (showNotice) toast(e.message, 'err');
+  }
+}
+
+function renderLiveAd(info) {
+  if (!info) return;
+  const box = document.getElementById('liveBox');
+  const statusLine = document.getElementById('liveStatusLine');
+  const pkgEl = document.getElementById('livePkgDisplay');
+  const metaEl = document.getElementById('liveMeta');
+  const actEl = document.getElementById('liveActions');
+
+  const liveBadge = liveTimer ? '<span class="pulse"></span> LIVE ' : '';
+
+  if (info.suspectedAdPackage) {
+    lastLivePkg = info.suspectedAdPackage;
+    box.classList.add('alert');
+    statusLine.innerHTML = `${liveBadge}<strong style="color:#fca5a5;">🚨 ${escapeHtml(info.suspectedReason || 'Active App Detected')}</strong> <span style="color:var(--muted);font-size:11px;">(${info.timestamp})</span>`;
+    pkgEl.style.display = 'block';
+    pkgEl.textContent = info.suspectedAdPackage;
+    actEl.style.display = 'flex';
+  } else {
+    lastLivePkg = info.foregroundPackage || '';
+    box.classList.remove('alert');
+    statusLine.innerHTML = `${liveBadge}<span style="color:#6ee7b7;">✅ လက်ရှိ ကြော်ငြာ Overlay မတွေ့ပါ</span> <span style="color:var(--muted);font-size:11px;">(${info.timestamp})</span>`;
+    if (info.foregroundPackage) {
+      pkgEl.style.display = 'block';
+      pkgEl.style.color = '#93c5fd';
+      pkgEl.textContent = 'Current Screen: ' + info.foregroundPackage;
+    } else {
+      pkgEl.style.display = 'none';
+    }
+    actEl.style.display = lastLivePkg ? 'flex' : 'none';
+  }
+
+  const metaParts = [];
+  if (info.foregroundActivity) metaParts.push(`Activity: ${info.foregroundActivity}`);
+  if (info.overlayWindows && info.overlayWindows.length) metaParts.push(`Overlays: ${info.overlayWindows.join(', ')}`);
+  if (info.activeAccessibility && info.activeAccessibility.length) metaParts.push(`Accessibility: ${info.activeAccessibility.length} active`);
+  metaEl.textContent = metaParts.join('  •  ');
+}
+
+function toggleLiveMonitor() {
+  if (liveTimer) {
+    clearInterval(liveTimer);
+    liveTimer = null;
+    document.getElementById('btnLiveToggle').classList.remove('btn-ok');
+    document.getElementById('liveToggleText').textContent = t('btnStartLive');
+    toast('Live Monitor ပိတ်ပြီးပါပြီ', 'ok');
+    return;
+  }
+  if (!requireDevice()) return;
+  document.getElementById('btnLiveToggle').classList.add('btn-ok');
+  document.getElementById('liveToggleText').textContent = t('btnStopLive');
+  detectLiveAd(false);
+  liveTimer = setInterval(() => detectLiveAd(false), 2000);
+  toast('Live Monitor ဖွင့်ထားပါပြီ — ကြော်ငြာတက်လာလျှင် အလိုအလျောက်ဖမ်းပြမည်', 'ok');
+}
+
+function actionLiveAd(act) {
+  if (!lastLivePkg) return;
+  runPackageAction([lastLivePkg], act);
+}
+
+function inspectLiveAd() {
+  if (!lastLivePkg) return;
+  inspectPackage(lastLivePkg);
+}
+
+function quickAction(act) {
+  const pkg = document.getElementById('quickPkgInput').value.trim();
+  if (!pkg) { toast('Package Name ရိုက်ထည့်ပါ', 'warn'); return; }
+  runPackageAction([pkg], act);
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.pill').forEach(p => {
+    p.classList.toggle('active', p.getAttribute('data-filter') === f);
+  });
+  renderPackages();
+}
+
+function getFilteredPackages() {
+  if (!scanData) return [];
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  return scanData.packages.filter(p => {
+    if (q && !p.packageName.toLowerCase().includes(q) && !(p.installer || '').toLowerCase().includes(q)) {
+      return false;
+    }
+    switch (activeFilter) {
+      case 'suspicious': return p.riskScore >= 35;
+      case 'overlay': return p.hasOverlay && !p.isCritical;
+      case 'hidden': return !p.isSystem && p.launcherChecked && !p.hasLauncherIcon;
+      case 'sideloaded': return p.isSideloaded;
+      case 'disabled': return p.isDisabled;
+      default: return true;
+    }
+  });
+}
+
+function renderPackages() {
+  const tbody = document.getElementById('pkgTableBody');
+  const list = getFilteredPackages();
+  if (!scanData) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(t('emptyScan'))}</td></tr>`;
+    return;
+  }
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-state">ကိုက်ညီသော App မတွေ့ပါ</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(p => {
+    const checked = selectedPkgs.has(p.packageName) ? 'checked' : '';
+    const rowCls = p.riskLevel === 'critical' ? 'risk-critical' : (p.riskLevel === 'high' ? 'risk-high' : '');
+    const tags = [];
+    if (p.isCritical) {
+      tags.push('<span class="tag tag-safe">SYSTEM SAFE</span>');
+    } else if (p.riskLevel === 'critical') {
+      tags.push(`<span class="tag tag-critical">🚨 CRITICAL (${p.riskScore})</span>`);
+    } else if (p.riskLevel === 'high') {
+      tags.push(`<span class="tag tag-high">⚠️ HIGH (${p.riskScore})</span>`);
+    } else if (p.riskLevel === 'medium') {
+      tags.push(`<span class="tag tag-medium">MEDIUM (${p.riskScore})</span>`);
+    } else {
+      tags.push(`<span class="tag tag-low">LOW</span>`);
+    }
+
+    if (p.isSystem) tags.push('<span class="tag tag-sys">SYSTEM</span>');
+    if (p.isForeground) tags.push('<span class="tag tag-critical">LIVE ON SCREEN</span>');
+    if (p.hasOverlay && !p.isCritical) tags.push('<span class="tag tag-high">OVERLAY</span>');
+    if (p.hasAccessibility) tags.push('<span class="tag tag-critical">ACCESSIBILITY</span>');
+    if (p.isDeviceAdmin) tags.push('<span class="tag tag-critical">ADMIN</span>');
+    if (!p.isSystem && p.launcherChecked && !p.hasLauncherIcon) tags.push('<span class="tag tag-medium">HIDDEN ICON</span>');
+    if (p.isDisabled) tags.push('<span class="tag tag-low">DISABLED</span>');
+
+    const reasonsHtml = (p.riskReasons && p.riskReasons.length)
+      ? `<ul class="reasons-list">${p.riskReasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>`
+      : '';
+
+    const instText = p.installer ? `Installer: ${p.installer}` : (p.isSystem ? 'Pre-installed System' : 'Installer: Unknown / APK');
+    const pkgEsc = escapeAttr(p.packageName);
+
+    const disableOrEnableBtn = p.isDisabled
+      ? `<button class="btn btn-ok btn-sm" onclick="runPackageAction(['${pkgEsc}'],'enable')">✅ Enable</button>`
+      : `<button class="btn btn-sm" onclick="runPackageAction(['${pkgEsc}'],'disable')">❄ Disable</button>`;
+
+    return `<tr class="${rowCls}">
+      <td><input type="checkbox" ${checked} ${p.isCritical ? 'disabled' : ''} onchange="toggleSelectPkg('${pkgEsc}', this.checked)"></td>
+      <td>
+        <div class="pkg-name" onclick="inspectPackage('${pkgEsc}')">${escapeHtml(p.packageName)}</div>
+        <div class="pkg-sub">${escapeHtml(instText)}</div>
+      </td>
+      <td>
+        <div>${tags.join('')}</div>
+        ${reasonsHtml}
+      </td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-danger btn-sm" onclick="runPackageAction(['${pkgEsc}'],'nuke', ${p.isCritical})">💣 Nuke</button>
+          <button class="btn btn-warn btn-sm" onclick="runPackageAction(['${pkgEsc}'],'force_stop')">⏹ Stop</button>
+          ${disableOrEnableBtn}
+          <button class="btn btn-sm" onclick="inspectPackage('${pkgEsc}')">ℹ</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  updateBatchBar();
+}
+
+function renderHijackers() {
+  if (!scanData) return;
+  const accEl = document.getElementById('accList');
+  const adminEl = document.getElementById('adminList');
+  const ovEl = document.getElementById('overlayList');
+
+  if (!scanData.accessibilityServices || scanData.accessibilityServices.length === 0) {
+    accEl.innerHTML = '<div class="empty-state">✅ ဖွင့်ထားသော Accessibility Service မတွေ့ပါ</div>';
+  } else {
+    accEl.innerHTML = scanData.accessibilityServices.map(s => {
+      const pkg = s.split('/')[0];
+      return `<div class="hijack-item">
+        <code>${escapeHtml(s)}</code>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-warn btn-sm" onclick="runShortcut('remove_accessibility', '${escapeAttr(s)}')">ဖြုတ်မည်</button>
+          <button class="btn btn-danger btn-sm" onclick="runPackageAction(['${escapeAttr(pkg)}'], 'nuke')">💣 Nuke App</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  if (!scanData.deviceAdmins || scanData.deviceAdmins.length === 0) {
+    adminEl.innerHTML = '<div class="empty-state">✅ Active Device Admin မတွေ့ပါ</div>';
+  } else {
+    adminEl.innerHTML = scanData.deviceAdmins.map(a => {
+      const pkg = a.split('/')[0];
+      return `<div class="hijack-item">
+        <code>${escapeHtml(a)}</code>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-warn btn-sm" onclick="runShortcut('remove_admin', '${escapeAttr(a)}')">Admin ဖြုတ်</button>
+          <button class="btn btn-danger btn-sm" onclick="runPackageAction(['${escapeAttr(pkg)}'], 'nuke')">💣 Nuke App</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  if (!scanData.overlayPackages || scanData.overlayPackages.length === 0) {
+    ovEl.innerHTML = '<div class="empty-state">✅ Popup Overlay ခွင့်ပြုထားသော App မတွေ့ပါ</div>';
+  } else {
+    ovEl.innerHTML = scanData.overlayPackages.map(pkg => `
+      <div class="hijack-item">
+        <code>${escapeHtml(pkg)}</code>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-warn btn-sm" onclick="runPackageAction(['${escapeAttr(pkg)}'], 'deny_overlay')">🚫 Popup ပိတ်</button>
+          <button class="btn btn-danger btn-sm" onclick="runPackageAction(['${escapeAttr(pkg)}'], 'nuke')">💣 Nuke App</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleSelectPkg(pkg, checked) {
+  if (checked) selectedPkgs.add(pkg);
+  else selectedPkgs.delete(pkg);
+  updateBatchBar();
+}
+
+function toggleSelectAll(checked) {
+  const list = getFilteredPackages();
+  list.forEach(p => {
+    if (p.isCritical) return;
+    if (checked) selectedPkgs.add(p.packageName);
+    else selectedPkgs.delete(p.packageName);
+  });
+  renderPackages();
+}
+
+function clearSelection() {
+  selectedPkgs.clear();
+  document.getElementById('chkSelectAll').checked = false;
+  renderPackages();
+}
+
+function updateBatchBar() {
+  const bar = document.getElementById('batchBar');
+  document.getElementById('selectedCount').textContent = selectedPkgs.size;
+  bar.classList.toggle('show', selectedPkgs.size > 0);
+}
+
+function batchAction(act) {
+  if (selectedPkgs.size === 0) return;
+  const pkgs = Array.from(selectedPkgs);
+  if (!confirm(`ရွေးချယ်ထားသော App (${pkgs.length}) ခုကို [${act}] လုပ်ဆောင်ရန် သေချာပါသလား?\n\n${pkgs.slice(0,8).join('\n')}${pkgs.length > 8 ? '\n...' : ''}`)) {
+    return;
+  }
+  runPackageAction(pkgs, act);
+}
+
+async function runPackageAction(pkgs, action, isCritical = false) {
+  if (!requireDevice()) return;
+  if (isCritical) {
+    const ok = confirm(`⚠️ အထူးသတိပေးချက်!\n\n${pkgs.join(', ')} သည် Android Core System App ဖြစ်ပါသည်။ ဖျက်လိုက်ပါက ဖုန်း Boot မတက်ခြင်း (Bootloop) ဖြစ်နိုင်ပါသည်။\n\nဆက်လုပ်ရန် သေချာပါသလား?`);
+    if (!ok) return;
+  } else if ((action === 'nuke' || action === 'uninstall') && pkgs.length === 1) {
+    if (!confirm(`"${pkgs[0]}" ကို ဖုန်းမှ အပြီးသတ်ဖျက်ရန် သေချာပါသလား?`)) return;
+  }
+
+  appendLog(`Executing [${action}] on: ${pkgs.join(', ')}`, 'log-cmd');
+  try {
+    const res = await api('/api/package/action', {
+      method: 'POST',
+      body: JSON.stringify({ serial: selectedSerial, action, packages: pkgs })
+    });
+    if (!res.ok) throw new Error(res.error);
+
+    let okCnt = 0, failCnt = 0;
+    (res.outcomes || []).forEach(o => {
+      if (o.success) okCnt++; else failCnt++;
+      appendLog(`${o.packageName}: ${o.summary}`, o.success ? 'log-ok' : 'log-err');
+      (o.steps || []).forEach(st => {
+        appendLog(`   $ ${st.command} => ${st.output || '(ok)'}`, st.success ? '' : 'log-err');
+      });
+    });
+
+    if (okCnt > 0 && failCnt === 0) {
+      toast(`✅ အောင်မြင်ပါသည် (${okCnt} ခု): ${res.outcomes[0].summary}`, 'ok');
+    } else if (okCnt > 0) {
+      toast(`⚠️ အောင်မြင် ${okCnt} ခု / မအောင်မြင် ${failCnt} ခု`, 'warn');
+    } else {
+      toast(`❌ မအောင်မြင်ပါ: ${res.outcomes[0]?.summary || 'Failed'}`, 'err');
+    }
+
+    if (action === 'nuke' || action === 'uninstall' || action === 'disable' || action === 'enable' || action === 'deny_overlay') {
+      selectedPkgs.clear();
+      setTimeout(() => scanDevice(), 450);
+    }
+  } catch (e) {
+    toast('Error: ' + e.message, 'err');
+    appendLog('Action error: ' + e.message, 'log-err');
+  }
+}
+
+async function inspectPackage(pkg) {
+  if (!requireDevice()) return;
+  document.getElementById('inspectTitle').textContent = '📦 ' + pkg;
+  document.getElementById('inspectBody').innerHTML = '<div class="empty-state">⏳ အချက်အလက် ဆွဲယူနေသည်...</div>';
+  openModal('inspectModal');
+  try {
+    const res = await api(`/api/package/inspect?serial=${encodeURIComponent(selectedSerial)}&package=${encodeURIComponent(pkg)}`);
+    if (!res.ok) throw new Error(res.error);
+    const d = res.details;
+    const perms = (d.permissions && d.permissions.length)
+      ? d.permissions.map(p => `<span class="tag tag-high">${escapeHtml(p)}</span>`).join('')
+      : '<span style="color:var(--muted)">အထူးအန္တရာယ်ရှိ Permission မတွေ့ပါ</span>';
+
+    document.getElementById('inspectBody').innerHTML = `
+      <div class="kv-grid">
+        <div class="k">Package Name</div><div class="v">${escapeHtml(d.packageName)}</div>
+        <div class="k">Version</div><div class="v">${escapeHtml(d.versionName || '-')} (${escapeHtml(d.versionCode || '-')})</div>
+        <div class="k">First Installed</div><div class="v">${escapeHtml(d.firstInstallTime || '-')}</div>
+        <div class="k">Last Updated</div><div class="v">${escapeHtml(d.lastUpdateTime || '-')}</div>
+        <div class="k">Installer</div><div class="v">${escapeHtml(d.installer || 'Unknown / Sideloaded APK')}</div>
+        <div class="k">APK Path</div><div class="v">${escapeHtml(d.codePath || '-')}</div>
+      </div>
+      <div style="margin-top:14px;">
+        <div style="font-weight:700; margin-bottom:6px;">Sensitive Permissions:</div>
+        <div>${perms}</div>
+      </div>
+      <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn btn-danger" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'nuke')">💣 အပြီးဖျက် (Nuke)</button>
+        <button class="btn btn-warn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'deny_overlay')">🚫 Popup ပိတ်</button>
+        <button class="btn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'clear_data')">🧹 Clear Data</button>
+        <button class="btn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'disable')">❄ Disable</button>
+      </div>
+    `;
+  } catch (e) {
+    document.getElementById('inspectBody').innerHTML = `<div style="color:#f87171;">Error: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function confirmShortcut(name, msg) {
+  if (!confirm(msg)) return;
+  runShortcut(name);
+}
+
+async function runShortcut(shortcut, component = '') {
+  if (!requireDevice()) return;
+  appendLog(`Shortcut: ${shortcut} ${component}`, 'log-cmd');
+  try {
+    const res = await api('/api/shortcut', {
+      method: 'POST',
+      body: JSON.stringify({ serial: selectedSerial, shortcut, component })
+    });
+    if (res.ok) {
+      toast('✅ ' + res.message, 'ok');
+      appendLog(res.message + (res.output ? ' => ' + res.output : ''), 'log-ok');
+      if (shortcut === 'clear_accessibility' || shortcut === 'remove_accessibility' || shortcut === 'remove_admin') {
+        setTimeout(() => scanDevice(), 450);
+      }
+    } else {
+      toast('⚠️ ' + (res.error || res.output || 'Failed'), 'warn');
+      appendLog('Shortcut warning: ' + (res.error || res.output), 'log-err');
+    }
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function runCustomShell() {
+  if (!requireDevice()) return;
+  const input = document.getElementById('shellInput');
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  appendLog('$ ' + cmd, 'log-cmd');
+  try {
+    const res = await api('/api/shell', {
+      method: 'POST',
+      body: JSON.stringify({ serial: selectedSerial, command: cmd })
+    });
+    if (res.output) appendLog(res.output, res.ok ? 'log-ok' : 'log-err');
+    if (res.error) appendLog('ERR: ' + res.error, 'log-err');
+    if (!res.output && !res.error) appendLog('(Command completed with no output)', 'log-ok');
+  } catch (e) {
+    appendLog('ERR: ' + e.message, 'log-err');
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openHelpModal() { openModal('helpModal'); }
+
+async function exitApp() {
+  if (!confirm('ADB Adware Remover ကို ပိတ်မည်လား?')) return;
+  try { await api('/api/shutdown', { method: 'POST' }); } catch (_) {}
+  window.close();
+  document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;color:#94a3b8;font-family:sans-serif;"><div>✅ App ကို ပိတ်ပြီးပါပြီ။ ဤ Window ကို ပိတ်နိုင်ပါပြီ။</div></div>';
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function escapeAttr(s) {
+  return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+init();
+</script>
+</body>
+</html>

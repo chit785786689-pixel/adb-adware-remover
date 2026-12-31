@@ -1,0 +1,555 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"runtime"
+	"strings"
+	"time"
+)
+
+type Server struct {
+	adb      *ADBManager
+	shutdown func()
+}
+
+type apiError struct {
+	OK    bool   `json:"ok"`
+	Error string `json:"error"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, apiError{OK: false, Error: msg})
+}
+
+func (s *Server) registerRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/api/status", s.handleStatus)
+	mux.HandleFunc("/api/adb/download", s.handleADBDownload)
+	mux.HandleFunc("/api/adb/path", s.handleADBPath)
+	mux.HandleFunc("/api/adb/restart", s.handleADBRestart)
+	mux.HandleFunc("/api/devices", s.handleDevices)
+	mux.HandleFunc("/api/scan", s.handleScan)
+	mux.HandleFunc("/api/live-ad", s.handleLiveAd)
+	mux.HandleFunc("/api/package/inspect", s.handleInspectPackage)
+	mux.HandleFunc("/api/package/action", s.handlePackageAction)
+	mux.HandleFunc("/api/shortcut", s.handleShortcut)
+	mux.HandleFunc("/api/shell", s.handleShell)
+	mux.HandleFunc("/api/shutdown", s.handleShutdown)
+}
+
+func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	adbPath := s.adb.RefreshPath()
+	ver := ""
+	if adbPath != "" {
+		ver = s.adb.Version()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":         true,
+		"adbFound":   adbPath != "",
+		"adbPath":    adbPath,
+		"adbVersion": ver,
+		"os":         runtime.GOOS,
+		"arch":       runtime.GOARCH,
+		"appDir":     exeDir(),
+		"appVersion": appVersion,
+	})
+}
+
+func (s *Server) handleADBDownload(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	path, err := s.adb.DownloadPlatformTools()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":         true,
+		"adbPath":    path,
+		"adbVersion": s.adb.Version(),
+		"message":    "Google Android Platform-Tools (ADB) ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။",
+	})
+}
+
+func (s *Server) handleADBPath(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if err := s.adb.SetCustomPath(req.Path); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":         true,
+		"adbPath":    s.adb.Path(),
+		"adbVersion": s.adb.Version(),
+	})
+}
+
+func (s *Server) handleADBRestart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	out, err := s.adb.RestartServer()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, fmt.Sprintf("%v %s", err, out))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":     true,
+		"output": out,
+	})
+}
+
+func (s *Server) handleDevices(w http.ResponseWriter, r *http.Request) {
+	devices, err := s.adb.ListDevices()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if devices == nil {
+		devices = []DeviceInfo{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"devices": devices,
+	})
+}
+
+func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	includeSystem := r.URL.Query().Get("includeSystem") == "true"
+
+	res, err := s.adb.ScanDevice(serial, includeSystem)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":   true,
+		"scan": res,
+	})
+}
+
+func (s *Server) handleLiveAd(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	info := s.adb.DetectLiveAd(serial)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":     true,
+		"liveAd": info,
+	})
+}
+
+func (s *Server) handleInspectPackage(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	pkg := strings.TrimSpace(r.URL.Query().Get("package"))
+	details, err := s.adb.InspectPackage(serial, pkg)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"details": details,
+	})
+}
+
+type ActionStepLog struct {
+	Command string `json:"command"`
+	Output  string `json:"output"`
+	Success bool   `json:"success"`
+}
+
+type PackageActionOutcome struct {
+	PackageName string          `json:"packageName"`
+	Success     bool            `json:"success"`
+	Summary     string          `json:"summary"`
+	Steps       []ActionStepLog `json:"steps"`
+}
+
+func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial   string   `json:"serial"`
+		Action   string   `json:"action"`
+		Packages []string `json:"packages"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if len(req.Packages) == 0 {
+		writeErr(w, http.StatusBadRequest, "package name required")
+		return
+	}
+
+	outcomes := make([]PackageActionOutcome, 0, len(req.Packages))
+	for _, rawPkg := range req.Packages {
+		pkg := strings.TrimSpace(rawPkg)
+		if err := validatePackageName(pkg); err != nil {
+			outcomes = append(outcomes, PackageActionOutcome{
+				PackageName: pkg,
+				Success:     false,
+				Summary:     err.Error(),
+			})
+			continue
+		}
+		outcomes = append(outcomes, s.executePackageAction(req.Serial, req.Action, pkg))
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":       true,
+		"action":   req.Action,
+		"outcomes": outcomes,
+	})
+}
+
+func (s *Server) executePackageAction(serial, action, pkg string) PackageActionOutcome {
+	out := PackageActionOutcome{PackageName: pkg}
+
+	runStep := func(shellArgs ...string) (string, bool) {
+		res, err := s.adb.Shell(serial, 15*time.Second, shellArgs...)
+		ok := err == nil && !strings.Contains(strings.ToLower(res), "failure") && !strings.Contains(strings.ToLower(res), "exception")
+		out.Steps = append(out.Steps, ActionStepLog{
+			Command: "adb shell " + strings.Join(shellArgs, " "),
+			Output:  res,
+			Success: ok,
+		})
+		return res, ok
+	}
+
+	stripAccessibilityForPkg := func() {
+		rawAcc, err := s.adb.Shell(serial, 5*time.Second, "settings", "get", "secure", "enabled_accessibility_services")
+		if err != nil {
+			return
+		}
+		services := parseAccessibilityServices(rawAcc)
+		var kept []string
+		removed := false
+		for _, svc := range services {
+			if strings.HasPrefix(svc, pkg+"/") {
+				removed = true
+				continue
+			}
+			kept = append(kept, svc)
+		}
+		if removed {
+			newVal := strings.Join(kept, ":")
+			runStep("settings", "put", "secure", "enabled_accessibility_services", newVal)
+		}
+	}
+
+	removeAdminsForPkg := func() {
+		adminOut, err := s.adb.Shell(serial, 8*time.Second, "dumpsys", "device_policy")
+		if err != nil {
+			return
+		}
+		for _, comp := range parseDeviceAdmins(adminOut) {
+			if strings.HasPrefix(comp, pkg+"/") {
+				runStep("dpm", "remove-active-admin", comp)
+			}
+		}
+	}
+
+	switch action {
+	case "nuke":
+		// Complete Adware Neutralization & Uninstall sequence
+		runStep("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "deny")
+		stripAccessibilityForPkg()
+		removeAdminsForPkg()
+		runStep("am", "force-stop", pkg)
+		runStep("pm", "clear", pkg)
+
+		res, ok := runStep("pm", "uninstall", pkg)
+		if ok || strings.Contains(res, "Success") {
+			out.Success = true
+			out.Summary = "အပြီးသတ် ဖျက်ပြီးပါပြီ (Uninstalled)"
+			return out
+		}
+		// Fallback for pre-installed / stubborn adware
+		res2, ok2 := runStep("pm", "uninstall", "--user", "0", pkg)
+		if ok2 || strings.Contains(res2, "Success") {
+			out.Success = true
+			out.Summary = "User 0 မှ အပြီးသတ် ဖျက်ပြီးပါပြီ (Uninstall --user 0)"
+			return out
+		}
+		// Final fallback: freeze/disable
+		res3, ok3 := runStep("pm", "disable-user", "--user", "0", pkg)
+		if ok3 || strings.Contains(strings.ToLower(res3), "disabled") {
+			out.Success = true
+			out.Summary = "Uninstall မရသဖြင့် အပြီးသတ် Disable (ပိတ်) ထားလိုက်ပါပြီ"
+			return out
+		}
+		out.Success = false
+		out.Summary = "ဖျက်မရပါ — Device Admin သို့မဟုတ် System Protection ရှိနေနိုင်သည်"
+		return out
+
+	case "uninstall":
+		res, ok := runStep("pm", "uninstall", pkg)
+		if ok || strings.Contains(res, "Success") {
+			out.Success = true
+			out.Summary = "Uninstall အောင်မြင်ပါသည်"
+			return out
+		}
+		res2, ok2 := runStep("pm", "uninstall", "--user", "0", pkg)
+		if ok2 || strings.Contains(res2, "Success") {
+			out.Success = true
+			out.Summary = "Uninstall (--user 0) အောင်မြင်ပါသည်"
+			return out
+		}
+		out.Success = false
+		out.Summary = "Uninstall မအောင်မြင်ပါ (" + res2 + ")"
+		return out
+
+	case "uninstall_user0":
+		res, ok := runStep("pm", "uninstall", "--user", "0", pkg)
+		out.Success = ok || strings.Contains(res, "Success")
+		if out.Success {
+			out.Summary = "User 0 မှ ဖျက်ပြီးပါပြီ"
+		} else {
+			out.Summary = "မအောင်မြင်ပါ (" + res + ")"
+		}
+		return out
+
+	case "force_stop":
+		res, ok := runStep("am", "force-stop", pkg)
+		out.Success = ok
+		if ok {
+			out.Summary = "App ကို ချက်ချင်း ရပ်တန့်လိုက်ပါပြီ"
+		} else {
+			out.Summary = "ရပ်တန့်မရပါ (" + res + ")"
+		}
+		return out
+
+	case "disable":
+		runStep("am", "force-stop", pkg)
+		res, ok := runStep("pm", "disable-user", "--user", "0", pkg)
+		out.Success = ok || strings.Contains(strings.ToLower(res), "disabled")
+		if out.Success {
+			out.Summary = "App ကို ပိတ်ထားလိုက်ပါပြီ (Disabled)"
+		} else {
+			out.Summary = "Disable မရပါ (" + res + ")"
+		}
+		return out
+
+	case "enable":
+		res, ok := runStep("pm", "enable", pkg)
+		if !ok {
+			res, ok = runStep("cmd", "package", "install-existing", pkg)
+		}
+		out.Success = ok || strings.Contains(strings.ToLower(res), "enabled") || strings.Contains(strings.ToLower(res), "installed")
+		if out.Success {
+			out.Summary = "App ကို ပြန်ဖွင့်ပြီးပါပြီ"
+		} else {
+			out.Summary = "ပြန်ဖွင့်မရပါ (" + res + ")"
+		}
+		return out
+
+	case "clear_data":
+		res, ok := runStep("pm", "clear", pkg)
+		out.Success = ok || strings.Contains(res, "Success")
+		if out.Success {
+			out.Summary = "App Data & Cache ရှင်းပြီးပါပြီ"
+		} else {
+			out.Summary = "Clear Data မရပါ (" + res + ")"
+		}
+		return out
+
+	case "deny_overlay":
+		res, ok := runStep("appops", "set", pkg, "SYSTEM_ALERT_WINDOW", "deny")
+		runStep("am", "force-stop", pkg)
+		out.Success = ok
+		if ok {
+			out.Summary = "Popup ကြော်ငြာတင်ခွင့် (Overlay) ပိတ်ပြီးပါပြီ"
+		} else {
+			out.Summary = "Overlay ပိတ်မရပါ (" + res + ")"
+		}
+		return out
+
+	default:
+		out.Success = false
+		out.Summary = "Unknown action: " + action
+		return out
+	}
+}
+
+func (s *Server) handleShortcut(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial    string `json:"serial"`
+		Shortcut  string `json:"shortcut"`
+		Component string `json:"component"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	var out string
+	var err error
+	var msg string
+
+	switch req.Shortcut {
+	case "open_settings":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.SETTINGS")
+		msg = "ဖုန်း Settings ကို တိုက်ရိုက်ဖွင့်ခိုင်းပြီးပါပြီ"
+	case "open_apps":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS")
+		msg = "Installed Apps စာရင်းကို ဖွင့်ခိုင်းပြီးပါပြီ"
+	case "open_overlay_settings":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.action.MANAGE_OVERLAY_PERMISSION")
+		msg = "Display Over Other Apps (Overlay) Settings ဖွင့်ခိုင်းပြီးပါပြီ"
+	case "open_accessibility":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.ACCESSIBILITY_SETTINGS")
+		msg = "Accessibility Settings ဖွင့်ခိုင်းပြီးပါပြီ"
+	case "clear_accessibility":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "settings", "put", "secure", "enabled_accessibility_services", "")
+		_, _ = s.adb.Shell(req.Serial, 5*time.Second, "settings", "put", "secure", "accessibility_enabled", "0")
+		msg = "Accessibility Service အားလုံးကို ပိတ်ပြီးပါပြီ (Settings ပိတ်ဆို့မှု ပြေလည်နိုင်သည်)"
+	case "remove_accessibility":
+		if err := validateComponentName(req.Component); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		rawAcc, getErr := s.adb.Shell(req.Serial, 6*time.Second, "settings", "get", "secure", "enabled_accessibility_services")
+		if getErr != nil {
+			writeErr(w, http.StatusInternalServerError, getErr.Error())
+			return
+		}
+		var kept []string
+		for _, svc := range parseAccessibilityServices(rawAcc) {
+			if svc != req.Component {
+				kept = append(kept, svc)
+			}
+		}
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "settings", "put", "secure", "enabled_accessibility_services", strings.Join(kept, ":"))
+		msg = "Accessibility Service ဖြုတ်ပြီးပါပြီ: " + req.Component
+	case "remove_admin":
+		if err := validateComponentName(req.Component); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		out, err = s.adb.Shell(req.Serial, 10*time.Second, "dpm", "remove-active-admin", req.Component)
+		msg = "Device Admin ဖြုတ်ရန် Command ပို့ပြီးပါပြီ"
+	case "safe_mode":
+		out1, _ := s.adb.Shell(req.Serial, 8*time.Second, "setprop", "persist.sys.safemode", "1")
+		out2, err2 := s.adb.RunDevice(req.Serial, 10*time.Second, "reboot")
+		out = strings.TrimSpace(out1 + "\n" + out2)
+		err = err2
+		msg = "Safe Mode ဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ (Android အသစ်များတွင် မဝင်ပါက Boot တက်ချိန် Volume Down ဖိထားပါ)"
+	case "reboot":
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot")
+		msg = "ဖုန်းကို Reboot ပြန်လုပ်ခိုင်းပြီးပါပြီ"
+	case "go_home":
+		out, err = s.adb.Shell(req.Serial, 5*time.Second, "input", "keyevent", "KEYCODE_HOME")
+		msg = "Home ခလုတ် နှိပ်ပြီးပါပြီ"
+	case "press_back":
+		out, err = s.adb.Shell(req.Serial, 5*time.Second, "input", "keyevent", "KEYCODE_BACK")
+		msg = "Back ခလုတ် နှိပ်ပြီးပါပြီ"
+	default:
+		writeErr(w, http.StatusBadRequest, "unknown shortcut: "+req.Shortcut)
+		return
+	}
+
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":      false,
+			"message": msg,
+			"output":  out,
+			"error":   err.Error(),
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"message": msg,
+		"output":  out,
+	})
+}
+
+func (s *Server) handleShell(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial  string `json:"serial"`
+		Command string `json:"command"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	cmdStr := strings.TrimSpace(req.Command)
+	if cmdStr == "" {
+		writeErr(w, http.StatusBadRequest, "empty command")
+		return
+	}
+	// Strip leading "adb shell " or "adb " if user pasted a full command
+	if strings.HasPrefix(cmdStr, "adb shell ") {
+		cmdStr = strings.TrimSpace(strings.TrimPrefix(cmdStr, "adb shell "))
+	} else if strings.HasPrefix(cmdStr, "adb ") {
+		parts := strings.Fields(strings.TrimPrefix(cmdStr, "adb "))
+		out, err := s.adb.RunDevice(req.Serial, 20*time.Second, parts...)
+		errStr := ""
+		if err != nil {
+			errStr = err.Error()
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":     err == nil,
+			"output": out,
+			"error":  errStr,
+		})
+		return
+	}
+
+	out, err := s.adb.Shell(req.Serial, 20*time.Second, cmdStr)
+	errStr := ""
+	if err != nil {
+		errStr = err.Error()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":     err == nil,
+		"output": out,
+		"error":  errStr,
+	})
+}
+
+func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	if s.shutdown != nil {
+		go func() {
+			time.Sleep(250 * time.Millisecond)
+			s.shutdown()
+		}()
+	}
+}
