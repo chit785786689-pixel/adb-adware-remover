@@ -1,3 +1,5 @@
 dist/
 platform-tools/
+android-rescue-apk/build/
 *.exe
+*.jks
