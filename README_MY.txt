@@ -1,23 +1,21 @@
 ======================================================================
-  MYM-PC | ADB & APK Toolkit v1.4 (Windows Portable Edition)
+  MYM-PC | ADB, Fastboot & APK Toolkit v1.5 (Windows Portable)
 ======================================================================
 
-MYM-PC ဖုန်းဆိုင်အတွက် ADB သက်သက် နှင့် APK သက်သက် ခွဲခြားထုတ်လုပ်ထားသော
+MYM-PC ဖုန်းဆိုင်အတွက် ADB/Fastboot သက်သက် နှင့် APK သက်သက် ခွဲခြားထုတ်လုပ်ထားသော
 Windows Portable Service Toolkit ဖြစ်ပါသည်။
 
-[Mode ၂ ခု သီးသန့်ခွဲထားပါသည်]
-
-1. 📦 APK Manager & Adware (APK သက်သက်)
-   - Live Ad Detector (Real APK Icon + 1-Click Nuke / Backup)
-   - Quick Direct APK Remove (Package Name ရိုက်ထည့်၍ ချက်ချင်းဖျက်)
-   - Installed APKs & Auto Adware Scanner (Real APK Icons + Auto Clean + Safe Freeze Disable)
-   - 📥 Install APK from PC (Single APK နှင့် Split APKs များကို PC မှ တိုက်ရိုက်သွင်းနိုင်)
-   - Permissions / Hijackers (Accessibility / Device Admin / Overlay)
-   - APK Backups & Restore (Root ရှိပါက Account Data ပါ Backup / Restore)
-
-2. ⚡ ADB Toolkit (ADB သက်သက်)
-   - ADB Basic Commands: adb start-server / adb kill-server / adb devices / adb reboot / Recovery / Bootloader
-   - Full Device Info (adb shell getprop): Model, Android version, OS version, Chipset, sys.boot_completed + Searchable Raw getprop
-   - Wireless ADB (Wi-Fi): Android 11+ Pairing + USB-to-Wi-Fi (tcpip 5555)
-   - Rescue Shortcuts & Custom ADB Shell Terminal
-   - Brand Guides (Safe Mode & USB Debugging Cheat Sheet)
+[v1.5 အသစ်ပါဝင်သော Features များ]
+1. 🚀 Fastboot Tools (ADB Mode -> Fastboot Tab):
+   - fastboot devices, fastboot getvar all (Product, Bootloader, Slot A/B, Unlocked, Secure)
+   - fastboot reboot / reboot recovery / reboot bootloader / reboot fastboot (FastbootD)
+   - Active Slot ပြောင်းခြင်း (set_active a / set_active b) နှင့် Custom Fastboot Terminal
+   - Google Platform-Tools Auto-Download တွင် adb.exe နှင့် fastboot.exe ၂ ခုလုံး အလိုအလျောက်ပါဝင်
+2. 📥 Samsung Download (Odin) Mode:
+   - ADB မှ: adb reboot download
+   - Samsung MTP/Modem COM Port မှ: COM Port ရှာပြီး AT+FUS? ဖြင့် Download Mode တန်းဝင်နိုင် (Volume ခလုတ်ပျက်နေသော Samsung ဖုန်းများအတွက် — Samsung USB Driver လိုသည်)
+3. ⚡ Expanded ADB Diagnostics & Authorized Shortcuts:
+   - Storage (df -h), Battery Dump, Screen Size/DPI, Recent Logcat (80 lines)
+   - ADB ချိတ်ပြီးသားဖုန်းတွင် Settings / Dev Options / Wi-Fi / Chrome / YouTube တိုက်ရိုက်ဖွင့်နိုင်
+4. 📦 APK Manager & Adware (APK သက်သက်):
+   - Live Ad Detector, Auto Adware Scan (Real APK Icons), Install Single/Split APK, Permissions, APK & Root Data Backup/Restore

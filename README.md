@@ -1,34 +1,25 @@
-# 🛡️ MYM-PC | ADB & APK Toolkit v1.4 (Windows Portable)
+# 🛡️ MYM-PC | ADB, Fastboot & APK Toolkit v1.5 (Windows Portable)
 
-**MYM-PC** ဖုန်းဆိုင်အတွက် **⚡ ADB သက်သက် (ADB Toolkit)** နှင့် **📦 APK သက်သက် (APK Manager & Adware Remover)** ခွဲခြားတည်ဆောက်ထားသော Portable Windows Software ဖြစ်ပါသည်။
-
----
-
-## 📥 Direct Download (Windows 64-bit — v1.4.0)
-
-👉 **[MYM-PC-ADB-APK-Toolkit-v1.4-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.4.0/releases/MYM-PC-ADB-APK-Toolkit-v1.4-Windows.zip)**
-
-1. Zip ဖိုင်ကို Download ဆွဲဖြည်ပြီး **`MYM-PC-ADB-APK-Toolkit.exe`** ကို Double-Click နှိပ်ဖွင့်ပါ။
-2. PC တွင် `adb.exe` မရှိသေးပါက Software ထဲရှိ **Google ADB Auto-Download** ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။
+**MYM-PC** ဖုန်းဆိုင်အတွက် **⚡ ADB & Fastboot သက်သက်** နှင့် **📦 APK Manager & Adware သက်သက်** ခွဲခြားတည်ဆောက်ထားသော Portable Windows Software ဖြစ်ပါသည်။
 
 ---
 
-## ✨ 2 Dedicated Modes (v1.4.0)
+## 📥 Direct Download (Windows 64-bit — v1.5.0)
 
-### 📦 Mode 1: APK Manager & Adware (APK သက်သက်)
-- **🎯 Live Ad Detector:** Real APK Icon + 1-Click Nuke / Backup / Force Stop for active pop-up ads.
-- **⚡ Quick Direct APK Remove:** Uninstall, Nuke, Disable, or Backup any known package directly.
-- **📦 Installed APKs & Auto Adware Scan:** Real APK Icons everywhere, 1-Click Auto Clean Known Adware, Safe Freeze Disable (preserves customer accounts on non-root phones).
-- **📥 Install APK from PC:** Drag-and-drop or browse single `.apk` or split `.apk` bundles (`adb install -r` / `install-multiple -r`, with optional `-d` downgrade & `-g` grant permissions).
-- **🔐 Permissions / Hijackers:** Inspect & remove malicious Accessibility Services, Device Admins, and Overlay permissions.
-- **💾 APK Backups & Restore:** Single/Split APK backups with icons + Root Full Account Data (`/data/user/0`) Backup & Restore.
+👉 **[MYM-PC-ADB-APK-Toolkit-v1.5-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.5.0/releases/MYM-PC-ADB-APK-Toolkit-v1.5-Windows.zip)**
 
-### ⚡ Mode 2: ADB Toolkit (ADB သက်သက်)
-- **⚡ ADB Basic Controls:** `adb start-server`, `adb kill-server`, `Restart Server`, `adb devices`, `adb reboot`, `Reboot Recovery`, `Reboot Bootloader`.
-- **📊 Full Device Info (`adb shell getprop`):** Brand/Model, Android Version, OS/UI Version (HyperOS/MIUI/One UI/ColorOS/Funtouch/EMUI/HiOS), Chipset/SoC, `sys.boot_completed`, Battery/Root/Bootloader Lock + Searchable Raw `getprop` Explorer & Copy Info.
-- **📶 Wireless ADB (Wi-Fi):** Android 11+ Pair & Connect + 1-Click USB-to-Wi-Fi (`tcpip 5555`).
-- **🚑 Rescue Shortcuts & Custom ADB Terminal.**
-- **📚 Brand-by-Brand Safe Mode & USB Debugging Guides.**
+👉 **On-Phone Android Rescue APK (25 KB):** [MYM-PC-Rescue-v1.0.apk](https://github.com/chit785786689-pixel/adb-adware-remover/raw/rescue-apk-v1.0.0/releases/MYM-PC-Rescue-v1.0.apk)
+
+---
+
+## ✨ What's New in v1.5.0
+
+- **🚀 Full Fastboot Toolkit (`fastboot.exe`):** Auto-downloaded alongside `adb.exe`; supports `fastboot devices`, `fastboot getvar all`, `reboot`, `reboot recovery`, `reboot bootloader`, `reboot fastboot` (FastbootD), `set_active a/b`, and a custom Fastboot command terminal.
+- **📥 Samsung Download (Odin) Mode:**
+  - Via ADB: `adb reboot download`
+  - Via Samsung USB Modem COM Port (MTP/Modem mode): auto-detects `SAMSUNG Mobile USB Modem (COMx)` and sends `AT+FUS?` to enter Download Mode cleanly (helpful when volume keys are broken).
+- **⚡ Expanded ADB Diagnostics & Authorized Shortcuts:** Storage (`df -h`), Battery Dump, Screen Resolution/DPI, Recent Logcat, plus authorized-ADB launchers for Settings, Developer Options, Wi-Fi, Chrome, and YouTube.
+- **📦 Separate APK Manager & Adware Workspace:** Real APK Icons, Live Ad Detector, 1-Click Auto Clean Known Adware, PC-to-Phone Single/Split APK Installer, Hijacker Inspector, and APK / Root Account Data Backup & Restore.
 
 ---
 

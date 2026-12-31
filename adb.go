@@ -368,6 +368,7 @@ func (m *ADBManager) DownloadPlatformTools() (string, error) {
 
 		baseName := strings.ToLower(filepath.Base(rel))
 		if baseName != "adb.exe" && baseName != "adb" &&
+			baseName != "fastboot.exe" && baseName != "fastboot" &&
 			baseName != "adbwinapi.dll" && baseName != "adbwinusbapi.dll" &&
 			baseName != "libwinpthread-1.dll" && baseName != "notice.txt" {
 			continue
@@ -381,7 +382,7 @@ func (m *ADBManager) DownloadPlatformTools() (string, error) {
 			return "", err
 		}
 		mode := f.Mode()
-		if runtime.GOOS != "windows" && baseName == "adb" {
+		if runtime.GOOS != "windows" && (baseName == "adb" || baseName == "fastboot") {
 			mode = 0o755
 		}
 		outF, err := os.OpenFile(targetPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)

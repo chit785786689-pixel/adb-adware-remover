@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MYM-PC | ADB &amp; APK Toolkit v1.4</title>
+<title>MYM-PC | ADB, Fastboot &amp; APK Toolkit v1.5</title>
 <style>
   :root {
     --bg: #0a0f1e;
@@ -492,10 +492,10 @@
     <div>
       <div class="brand-title-row">
         <span class="shop-badge">MYM-PC</span>
-        <h1>ADB &amp; APK Toolkit</h1>
-        <span class="ver-pill">v1.4</span>
+        <h1>ADB, Fastboot &amp; APK Toolkit</h1>
+        <span class="ver-pill">v1.5</span>
       </div>
-      <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ADB သက်သက် နှင့် APK သက်သက် သီးသန့်ခွဲခြား အသုံးပြုနိုင်သည်</div>
+      <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ADB / Fastboot သက်သက် နှင့် APK သက်သက် သီးသန့်ခွဲခြား အသုံးပြုနိုင်သည်</div>
     </div>
   </div>
 
@@ -520,13 +520,13 @@
   <section id="adbMissingBanner" class="banner warn">
     <div>
       <h3 data-i18n="adbMissingTitle">⚠️ ADB (adb.exe) မတွေ့သေးပါ</h3>
-      <p data-i18n="adbMissingDesc">ဖုန်းနှင့်ချိတ်ဆက်ရန် Google Official Android Platform-Tools (adb.exe) လိုအပ်ပါသည်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။</p>
+      <p data-i18n="adbMissingDesc">ဖုန်းနှင့်ချိတ်ဆက်ရန် Google Official Android Platform-Tools (adb.exe &amp; fastboot.exe) လိုအပ်ပါသည်။ အောက်ပါခလုတ်ကိုနှိပ်ပြီး အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။</p>
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <input type="text" id="customAdbPath" placeholder="သို့မဟုတ် adb.exe ရှိသော Path ထည့်ပါ (ဥပမာ C:\platform-tools\adb.exe)" style="min-width:340px;">
         <button class="btn btn-sm" onclick="saveCustomAdbPath()" data-i18n="btnUsePath">Path သုံးမည်</button>
       </div>
     </div>
-    <button class="btn btn-primary" id="btnDownloadAdb" onclick="downloadAdb()" data-i18n="btnDownloadAdb">⬇ Google ADB Auto-Download</button>
+    <button class="btn btn-primary" id="btnDownloadAdb" onclick="downloadAdb()" data-i18n="btnDownloadAdb">⬇ Google ADB &amp; Fastboot Auto-Download</button>
   </section>
 
   <!-- Device Help / Unauthorized Banner -->
@@ -542,13 +542,13 @@
     </div>
   </section>
 
-  <!-- TOP-LEVEL MODE SWITCHER: ADB သက်သက် vs APK သက်သက် -->
+  <!-- TOP-LEVEL MODE SWITCHER: ADB & Fastboot သက်သက် vs APK သက်သက် -->
   <section class="mode-switcher">
     <button class="mode-btn mode-adb" id="modeBtnAdb" onclick="switchMode('adb')">
       <span class="mb-icon">⚡</span>
       <div>
-        <div class="mb-title" data-i18n="modeAdbTitle">ADB Toolkit (ADB သက်သက်)</div>
-        <div class="mb-sub" data-i18n="modeAdbSub">ADB Server / Devices / Reboot • Device Info (getprop) • Wi-Fi ADB • Rescue &amp; Shell • Brand Guides</div>
+        <div class="mb-title" data-i18n="modeAdbTitle">ADB &amp; Fastboot Toolkit (ADB သက်သက်)</div>
+        <div class="mb-sub" data-i18n="modeAdbSub">ADB Commands • Fastboot Tools • Samsung Download Mode • Device Info (getprop) • Wi-Fi ADB • Shell</div>
       </div>
     </button>
     <button class="mode-btn active" id="modeBtnApk" onclick="switchMode('apk')">
@@ -643,15 +643,18 @@
         <span id="badgeBackups" class="badge-cnt ok">0</span>
       </button>
 
-      <!-- ADB MODE TABS -->
+      <!-- ADB / FASTBOOT MODE TABS -->
       <button class="tab hidden-mode" data-tab="devinfo" data-mode="adb" onclick="switchTab('devinfo')">
-        <span data-i18n="tabDevInfo">📱 ADB Basic &amp; Device Info (getprop)</span>
+        <span data-i18n="tabDevInfo">📱 ADB Commands &amp; Device Info</span>
+      </button>
+      <button class="tab hidden-mode" data-tab="fastboot" data-mode="adb" onclick="switchTab('fastboot')">
+        <span data-i18n="tabFastboot">🚀 Fastboot Tools</span>
       </button>
       <button class="tab hidden-mode" data-tab="wireless" data-mode="adb" onclick="switchTab('wireless')">
         <span data-i18n="tabWireless">📶 Wireless ADB (Wi-Fi)</span>
       </button>
       <button class="tab hidden-mode" data-tab="rescue" data-mode="adb" onclick="switchTab('rescue')">
-        <span data-i18n="tabRescue">🚑 Rescue Shortcuts &amp; ADB Terminal</span>
+        <span data-i18n="tabRescue">🚑 Rescue &amp; ADB Terminal</span>
       </button>
       <button class="tab hidden-mode" data-tab="guides" data-mode="adb" onclick="switchTab('guides')">
         <span data-i18n="tabGuides">📚 Brand Guides (Safe Mode)</span>
@@ -792,18 +795,47 @@
       <!-- ADB Basic Controls -->
       <div class="subcard" style="margin-bottom:16px;">
         <div class="card-head">
-          <div class="card-title">⚡ ADB အခြေခံ Commands (Server / Devices / Reboot)</div>
+          <div class="card-title">⚡ ADB Commands (Server / Devices / Reboot / Diagnostics)</div>
         </div>
         <div class="adb-btn-row">
           <button class="btn btn-ok" onclick="runADBControl('start-server')">▶ adb start-server</button>
           <button class="btn btn-danger" onclick="runADBControl('kill-server')">⏹ adb kill-server</button>
           <button class="btn btn-warn" onclick="runADBControl('restart-server')">♻ Restart Server</button>
-          <button class="btn btn-primary" onclick="runADBControl('devices')">📱 adb devices (ချိတ်ဆက်မှုစစ်)</button>
+          <button class="btn btn-primary" onclick="runADBControl('devices')">📱 adb devices</button>
           <button class="btn" onclick="confirmADBControl('reboot', 'ဖုန်းကို ပုံမှန် Reboot (adb reboot) လုပ်မည်လား?')">🔄 adb reboot</button>
-          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-recovery', 'ဖုန်းကို Recovery Mode ထဲ Reboot ဝင်မည်လား?')">🛠️ Reboot Recovery</button>
-          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-bootloader', 'ဖုန်းကို Bootloader / Fastboot Mode ထဲ Reboot ဝင်မည်လား?')">⚡ Reboot Bootloader</button>
+          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-recovery', 'Recovery Mode ထဲ Reboot ဝင်မည်လား?')">🛠️ Recovery</button>
+          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-bootloader', 'Bootloader / Fastboot Mode ထဲ Reboot ဝင်မည်လား?')">⚡ Bootloader</button>
+          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-fastboot', 'FastbootD Mode ထဲ Reboot ဝင်မည်လား?')">🚀 FastbootD</button>
+          <button class="btn btn-warn" onclick="confirmADBControl('reboot-download', 'Samsung Download (Odin) Mode ထဲ Reboot ဝင်မည်လား?')">📥 Samsung Download (ADB)</button>
         </div>
-        <div id="adbControlOut" class="terminal-box" style="max-height:130px;">Command output ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
+        <div class="adb-btn-row">
+          <button class="btn btn-sm" onclick="runADBControl('storage')">💾 Storage (df -h)</button>
+          <button class="btn btn-sm" onclick="runADBControl('battery')">🔋 Battery Dump</button>
+          <button class="btn btn-sm" onclick="runADBControl('screen')">🖥️ Screen Size &amp; DPI</button>
+          <button class="btn btn-sm" onclick="runADBControl('logcat')">📜 Logcat (80 lines)</button>
+          <button class="btn btn-sm" onclick="runShortcut('open_settings')">⚙️ Open Settings (ADB)</button>
+          <button class="btn btn-sm" onclick="runShortcut('open_dev_options')">🔧 Dev Options (ADB)</button>
+          <button class="btn btn-sm" onclick="runShortcut('open_wifi')">📶 Wi-Fi (ADB)</button>
+          <button class="btn btn-sm" onclick="runShortcut('open_chrome')">🌐 Chrome (ADB)</button>
+          <button class="btn btn-sm" onclick="runShortcut('open_youtube')">▶️ YouTube (ADB)</button>
+        </div>
+        <div id="adbControlOut" class="terminal-box" style="max-height:150px;">Command output ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
+      </div>
+
+      <!-- Samsung MTP / USB Modem -> Download Mode (Odin) -->
+      <div class="subcard" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">📥 Samsung MTP / USB Modem → Download Mode (Odin)</div>
+          <button class="btn btn-sm" onclick="loadSamsungPorts(true)">🔄 Scan COM Ports</button>
+        </div>
+        <p class="card-desc">Volume ခလုတ်ပျက်နေသော Samsung ဖုန်းများကို MTP/Modem Mode မှ Download Mode (Odin) သို့ <code>AT+FUS?</code> ဖြင့် ပြောင်းဝင်နိုင်ပါသည်။ (Windows တွင် Samsung USB Driver သွင်းထားရန် လိုအပ်သည်)</p>
+        <div class="form-row" style="align-items:center; margin-bottom:10px;">
+          <select id="samsungPortSelect" style="flex:1; min-width:260px;">
+            <option value="">-- Scan COM Ports နှိပ်ပါ (ဥပမာ SAMSUNG Mobile USB Modem COM5) --</option>
+          </select>
+          <button class="btn btn-warn" onclick="sendSamsungDownloadMode()">📥 Reboot to Download Mode (AT+FUS?)</button>
+        </div>
+        <div id="samsungModemOut" class="terminal-box" style="max-height:95px;">Samsung COM Port status ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
       </div>
 
       <!-- Full Device Info (adb shell getprop) -->
@@ -867,6 +899,55 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <!-- TAB: FASTBOOT TOOLS (ADB MODE) -->
+    <div id="tab-fastboot" class="tab-panel">
+      <div class="subcard" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">🚀 Fastboot Device &amp; Controls (fastboot.exe)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="fbDeviceSelect" style="min-width:210px;">
+              <option value="">-- Fastboot Device မတွေ့သေးပါ --</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="refreshFastbootDevices(true)">🔄 fastboot devices</button>
+          </div>
+        </div>
+
+        <div class="adb-btn-row">
+          <button class="btn btn-primary" onclick="loadFastbootGetVar()">📊 fastboot getvar all</button>
+          <button class="btn btn-ok" onclick="confirmFastboot('reboot', 'Fastboot မှ ပုံမှန် Reboot လုပ်မည်လား?')">🔄 fastboot reboot</button>
+          <button class="btn btn-cyan" onclick="confirmFastboot('reboot-recovery', 'Recovery Mode သို့ Reboot လုပ်မည်လား?')">🛠️ reboot recovery</button>
+          <button class="btn btn-cyan" onclick="confirmFastboot('reboot-bootloader', 'Bootloader သို့ ပြန်ဝင်မည်လား?')">⚡ reboot bootloader</button>
+          <button class="btn btn-cyan" onclick="confirmFastboot('reboot-fastboot', 'FastbootD Mode သို့ Reboot လုပ်မည်လား?')">🚀 reboot fastboot (D)</button>
+          <button class="btn btn-warn" onclick="confirmFastboot('set-active-a', 'Active Slot ကို Slot A ပြောင်းမည်လား?')">🅰️ set_active a</button>
+          <button class="btn btn-warn" onclick="confirmFastboot('set-active-b', 'Active Slot ကို Slot B ပြောင်းမည်လား?')">🅱️ set_active b</button>
+        </div>
+
+        <div class="info-grid" style="margin-bottom:12px;">
+          <div class="info-card">
+            <div class="ic-lbl">Product / Variant</div>
+            <div class="ic-val" id="fbProduct">-</div>
+            <div class="ic-sub" id="fbSerial">Serial: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Bootloader / Slot</div>
+            <div class="ic-val" id="fbSlot">-</div>
+            <div class="ic-sub" id="fbBootloader">Bootloader: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Unlocked / Secure</div>
+            <div class="ic-val" id="fbUnlocked">-</div>
+            <div class="ic-sub" id="fbSecure">Secure: -</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="fastbootCmdInput" style="flex:1; font-family:var(--mono);" placeholder="Custom fastboot command (ဥပမာ: getvar current-slot  သို့  oem device-info)" onkeydown="if(event.key==='Enter') runCustomFastboot()">
+          <button class="btn btn-primary" onclick="runCustomFastboot()">▶ Run Fastboot</button>
+        </div>
+        <div id="fastbootOut" class="terminal-box" style="max-height:220px;">Fastboot output ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
       </div>
     </div>
 
@@ -1065,7 +1146,7 @@
           <input type="text" id="shellInput" style="flex:1; font-family:var(--mono);" placeholder="ဥပမာ: pm list packages -3  (သို့)  pm uninstall --user 0 com.example.adware" onkeydown="if(event.key==='Enter') runCustomShell()">
           <button class="btn btn-primary" onclick="runCustomShell()">▶ Run</button>
         </div>
-        <div id="logBox" class="terminal-box">MYM-PC ADB &amp; APK Toolkit v1.4 Ready.</div>
+        <div id="logBox" class="terminal-box">MYM-PC ADB, Fastboot &amp; APK Toolkit v1.5 Ready.</div>
       </div>
     </div>
   </section>
@@ -1073,7 +1154,7 @@
 </main>
 
 <footer class="footer">
-  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB &amp; APK Toolkit v1.4 (Portable)</div>
+  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB, Fastboot &amp; APK Toolkit v1.5 (Portable)</div>
   <div id="footerAdbInfo" style="font-family:var(--mono);"></div>
 </footer>
 
@@ -2278,7 +2359,7 @@ function confirmADBControl(command, msg) {
 
 async function runADBControl(command) {
   if (!adbFound) { toast('ADB မရှိသေးပါ — Auto-Download အရင်လုပ်ပါ', 'err'); return; }
-  if (['reboot', 'reboot-recovery', 'reboot-bootloader'].includes(command) && !requireDevice()) return;
+  if (!['start-server', 'kill-server', 'restart-server', 'devices'].includes(command) && !requireDevice()) return;
   const outBox = document.getElementById('adbControlOut');
   outBox.textContent = `⏳ Running adb ${command}...`;
   appendLog(`$ adb ${command}`, 'log-cmd');
@@ -2415,6 +2496,7 @@ const tabModeMap = {
   hijackers: 'apk',
   backups: 'apk',
   devinfo: 'adb',
+  fastboot: 'adb',
   wireless: 'adb',
   rescue: 'adb',
   guides: 'adb'
@@ -2440,7 +2522,11 @@ function activateTabOnly(name) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (tabModeMap[name]) lastTabByMode[tabModeMap[name]] = name;
   if (name === 'backups') loadBackups();
-  if (name === 'devinfo' && selectedSerial && !lastDeviceInfo) loadDeviceInfo(false);
+  if (name === 'devinfo') {
+    if (selectedSerial && !lastDeviceInfo) loadDeviceInfo(false);
+    loadSamsungPorts(false);
+  }
+  if (name === 'fastboot') refreshFastbootDevices(false);
 }
 
 function switchTab(name) {
@@ -2451,6 +2537,170 @@ function switchTab(name) {
     return;
   }
   activateTabOnly(name);
+}
+
+/* SAMSUNG MTP / USB MODEM -> DOWNLOAD MODE */
+async function loadSamsungPorts(showNotice = false) {
+  const sel = document.getElementById('samsungPortSelect');
+  const out = document.getElementById('samsungModemOut');
+  try {
+    const res = await api('/api/samsung/ports');
+    if (!res.ok) throw new Error(res.error);
+    const ports = res.ports || [];
+    sel.innerHTML = '';
+    if (ports.length === 0) {
+      sel.innerHTML = '<option value="">-- COM Port မတွေ့ပါ (Samsung ဖုန်းချိတ်ပြီး Driver စစ်ပါ) --</option>';
+      if (showNotice) toast('COM Port မတွေ့ပါ — Samsung USB Driver စစ်ပါ', 'warn');
+      return;
+    }
+    ports.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.port;
+      opt.textContent = `${p.isSamsung ? '📱 ' : '🔌 '}${p.name} [${p.port}]`;
+      sel.appendChild(opt);
+    });
+    out.textContent = `Found ${ports.length} COM port(s): ${ports.map(p => p.port).join(', ')}`;
+    if (showNotice) toast(`✅ COM Port ${ports.length} ခု တွေ့ရှိသည်`, 'ok');
+  } catch (e) {
+    if (showNotice) toast(e.message, 'err');
+  }
+}
+
+async function sendSamsungDownloadMode() {
+  const port = document.getElementById('samsungPortSelect').value.trim();
+  if (!port) { toast('Samsung Modem COM Port အရင်ရွေးပေးပါ (Scan COM Ports နှိပ်ပါ)', 'warn'); return; }
+  if (!confirm(`"${port}" မှတဆင့် Samsung ဖုန်းကို Download (Odin) Mode သို့ Reboot ဝင်မည်လား?`)) return;
+  const out = document.getElementById('samsungModemOut');
+  out.textContent = `⏳ Sending AT+FUS? to ${port}...`;
+  appendLog(`Samsung Modem Download Mode -> ${port} (AT+FUS?)`, 'log-cmd');
+  try {
+    const res = await api('/api/samsung/download-mode', {
+      method: 'POST',
+      body: JSON.stringify({ port })
+    });
+    out.textContent = res.output || res.error || 'Done';
+    if (res.ok) {
+      toast('✅ ' + res.message, 'ok');
+      appendLog(res.output || res.message, 'log-ok');
+    } else {
+      toast('❌ ' + (res.error || 'Failed'), 'err');
+      appendLog('Samsung Modem ERR: ' + (res.error || res.output), 'log-err');
+    }
+  } catch (e) {
+    out.textContent = 'ERR: ' + e.message;
+    toast(e.message, 'err');
+  }
+}
+
+/* FASTBOOT TOOLS */
+function selectedFastbootSerial() {
+  const el = document.getElementById('fbDeviceSelect');
+  return el ? el.value.trim() : '';
+}
+
+async function refreshFastbootDevices(showNotice = false) {
+  const sel = document.getElementById('fbDeviceSelect');
+  const out = document.getElementById('fastbootOut');
+  try {
+    const res = await api('/api/fastboot/devices');
+    if (!res.ok) throw new Error(res.error);
+    const list = res.devices || [];
+    sel.innerHTML = '';
+    if (list.length === 0) {
+      sel.innerHTML = '<option value="">-- Fastboot Device မတွေ့သေးပါ --</option>';
+      if (showNotice) {
+        out.textContent = '$ fastboot devices\n(No fastboot devices detected — put phone in Fastboot / Bootloader mode)';
+        toast('Fastboot ဖုန်း မတွေ့သေးပါ', 'warn');
+      }
+      return;
+    }
+    list.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.serial;
+      opt.textContent = `🚀 ${d.serial} [${d.mode}]`;
+      sel.appendChild(opt);
+    });
+    out.textContent = '$ fastboot devices\n' + (res.output || list.map(d => `${d.serial}\t${d.mode}`).join('\n'));
+    if (showNotice) toast(`✅ Fastboot Device ${list.length} ခု ချိတ်ဆက်မိသည်`, 'ok');
+  } catch (e) {
+    if (showNotice) {
+      out.textContent = 'ERR: ' + e.message;
+      toast(e.message, 'err');
+    }
+  }
+}
+
+async function loadFastbootGetVar() {
+  const out = document.getElementById('fastbootOut');
+  const serial = selectedFastbootSerial();
+  out.textContent = '⏳ Running fastboot getvar all...';
+  appendLog(`$ fastboot getvar all ${serial}`, 'log-cmd');
+  try {
+    const res = await api(`/api/fastboot/getvar?serial=${encodeURIComponent(serial)}`);
+    if (!res.ok) throw new Error(res.error);
+    const d = res.info;
+    document.getElementById('fbProduct').textContent = [d.product, d.variant].filter(Boolean).join(' / ') || '-';
+    document.getElementById('fbSerial').textContent = 'Serial: ' + (d.serialNo || serial || '-');
+    document.getElementById('fbSlot').textContent = d.currentSlot ? ('Active Slot: ' + d.currentSlot.toUpperCase()) : 'No A/B Slot';
+    document.getElementById('fbBootloader').textContent = 'Bootloader: ' + (d.bootloader || '-');
+    document.getElementById('fbUnlocked').textContent = d.unlocked ? ('Unlocked: ' + d.unlocked) : '-';
+    document.getElementById('fbSecure').textContent = 'Secure: ' + (d.secure || '-');
+    out.textContent = d.rawOutput || '(No output)';
+    toast('✅ fastboot getvar all စစ်ဆေးပြီးပါပြီ', 'ok');
+  } catch (e) {
+    out.textContent = 'ERR: ' + e.message;
+    toast(e.message, 'err');
+  }
+}
+
+function confirmFastboot(cmd, msg) {
+  if (!confirm(msg)) return;
+  runFastbootControl(cmd);
+}
+
+async function runFastbootControl(command) {
+  const out = document.getElementById('fastbootOut');
+  const serial = selectedFastbootSerial();
+  out.textContent = `⏳ Running fastboot ${command}...`;
+  appendLog(`$ fastboot ${command}`, 'log-cmd');
+  try {
+    const res = await api('/api/fastboot/control', {
+      method: 'POST',
+      body: JSON.stringify({ command, serial })
+    });
+    out.textContent = `$ ${res.command || ('fastboot ' + command)}\n${res.output || '(OK)'}${res.error ? '\nERR: ' + res.error : ''}`;
+    if (res.ok) {
+      toast('✅ ' + (res.message || 'Done'), 'ok');
+      appendLog(res.output || res.message || 'OK', 'log-ok');
+    } else {
+      toast('⚠️ ' + (res.error || 'Failed'), 'warn');
+      appendLog('Fastboot ERR: ' + (res.error || res.output), 'log-err');
+    }
+  } catch (e) {
+    out.textContent = 'ERR: ' + e.message;
+    toast(e.message, 'err');
+  }
+}
+
+async function runCustomFastboot() {
+  const cmd = document.getElementById('fastbootCmdInput').value.trim();
+  if (!cmd) return;
+  const out = document.getElementById('fastbootOut');
+  const serial = selectedFastbootSerial();
+  out.textContent = `⏳ $ fastboot ${cmd}...`;
+  appendLog(`$ fastboot ${cmd}`, 'log-cmd');
+  try {
+    const res = await api('/api/fastboot/run', {
+      method: 'POST',
+      body: JSON.stringify({ serial, command: cmd })
+    });
+    out.textContent = (res.output || '(OK)') + (res.error ? '\nERR: ' + res.error : '');
+    if (res.ok) appendLog(res.output || 'Fastboot OK', 'log-ok');
+    else appendLog('Fastboot ERR: ' + (res.error || res.output), 'log-err');
+  } catch (e) {
+    out.textContent = 'ERR: ' + e.message;
+    toast(e.message, 'err');
+  }
 }
 
 /* PC-TO-PHONE APK INSTALLER */

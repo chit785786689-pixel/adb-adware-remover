@@ -57,6 +57,12 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/wireless/connect", s.handleWirelessConnect)
 	mux.HandleFunc("/api/wireless/disconnect", s.handleWirelessDisconnect)
 	mux.HandleFunc("/api/wireless/enable-usb", s.handleWirelessEnableUSB)
+	mux.HandleFunc("/api/fastboot/devices", s.handleFastbootDevices)
+	mux.HandleFunc("/api/fastboot/getvar", s.handleFastbootGetVar)
+	mux.HandleFunc("/api/fastboot/control", s.handleFastbootControl)
+	mux.HandleFunc("/api/fastboot/run", s.handleFastbootRun)
+	mux.HandleFunc("/api/samsung/ports", s.handleSamsungPorts)
+	mux.HandleFunc("/api/samsung/download-mode", s.handleSamsungDownloadMode)
 	mux.HandleFunc("/api/shortcut", s.handleShortcut)
 	mux.HandleFunc("/api/shell", s.handleShell)
 	mux.HandleFunc("/api/shutdown", s.handleShutdown)
@@ -64,21 +70,24 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	adbPath := s.adb.RefreshPath()
+	fbPath := s.adb.FastbootPath()
 	ver := ""
 	if adbPath != "" {
 		ver = s.adb.Version()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":         true,
-		"shopName":   "MYM-PC",
-		"adbFound":   adbPath != "",
-		"adbPath":    adbPath,
-		"adbVersion": ver,
-		"os":         runtime.GOOS,
-		"arch":       runtime.GOARCH,
-		"appDir":     exeDir(),
-		"backupDir":  backupsRootDir(),
-		"appVersion": appVersion,
+		"ok":            true,
+		"shopName":      "MYM-PC",
+		"adbFound":      adbPath != "",
+		"adbPath":       adbPath,
+		"adbVersion":    ver,
+		"fastbootFound": fbPath != "",
+		"fastbootPath":  fbPath,
+		"os":            runtime.GOOS,
+		"arch":          runtime.GOARCH,
+		"appDir":        exeDir(),
+		"backupDir":     backupsRootDir(),
+		"appVersion":    appVersion,
 	})
 }
 
@@ -524,6 +533,18 @@ func (s *Server) handleShortcut(w http.ResponseWriter, r *http.Request) {
 	case "press_back":
 		out, err = s.adb.Shell(req.Serial, 5*time.Second, "input", "keyevent", "KEYCODE_BACK")
 		msg = "Back ခလုတ် နှိပ်ပြီးပါပြီ"
+	case "open_wifi":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.WIFI_SETTINGS")
+		msg = "Wi-Fi Settings ဖွင့်ခိုင်းပြီးပါပြီ (ADB)"
+	case "open_dev_options":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
+		msg = "Developer Options ဖွင့်ခိုင်းပြီးပါပြီ (ADB)"
+	case "open_chrome":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.google.com")
+		msg = "Chrome / Browser ဖွင့်ခိုင်းပြီးပါပြီ (ADB)"
+	case "open_youtube":
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com")
+		msg = "YouTube ဖွင့်ခိုင်းပြီးပါပြီ (ADB)"
 	default:
 		writeErr(w, http.StatusBadRequest, "unknown shortcut: "+req.Shortcut)
 		return
@@ -902,6 +923,33 @@ func (s *Server) handleADBControl(w http.ResponseWriter, r *http.Request) {
 		cmdLabel = "adb reboot bootloader"
 		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot", "bootloader")
 		msg = "Bootloader / Fastboot Mode ထဲဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "reboot-fastboot":
+		cmdLabel = "adb reboot fastboot"
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot", "fastboot")
+		msg = "FastbootD Mode ထဲဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "reboot-download":
+		cmdLabel = "adb reboot download"
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot", "download")
+		msg = "Samsung Download (Odin) Mode ထဲဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "storage":
+		cmdLabel = "adb shell df -h /data /sdcard"
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "df", "-h", "/data", "/sdcard")
+		msg = "Storage အခြေအနေ စစ်ဆေးပြီးပါပြီ"
+	case "battery":
+		cmdLabel = "adb shell dumpsys battery"
+		out, err = s.adb.Shell(req.Serial, 8*time.Second, "dumpsys", "battery")
+		msg = "Battery အခြေအနေ စစ်ဆေးပြီးပါပြီ"
+	case "screen":
+		cmdLabel = "adb shell wm size && wm density"
+		out1, err1 := s.adb.Shell(req.Serial, 6*time.Second, "wm", "size")
+		out2, _ := s.adb.Shell(req.Serial, 6*time.Second, "wm", "density")
+		out = strings.TrimSpace(out1 + "\n" + out2)
+		err = err1
+		msg = "Screen Resolution & DPI စစ်ဆေးပြီးပါပြီ"
+	case "logcat":
+		cmdLabel = "adb logcat -d -t 80"
+		out, err = s.adb.RunDevice(req.Serial, 12*time.Second, "logcat", "-d", "-t", "80")
+		msg = "နောက်ဆုံး Logcat 80 ကြောင်း ဆွဲယူပြီးပါပြီ"
 	default:
 		writeErr(w, http.StatusBadRequest, "unknown ADB control command: "+req.Command)
 		return
@@ -921,6 +969,177 @@ func (s *Server) handleADBControl(w http.ResponseWriter, r *http.Request) {
 		"command": cmdLabel,
 		"message": msg,
 		"output":  out,
+	})
+}
+
+func (s *Server) handleFastbootDevices(w http.ResponseWriter, r *http.Request) {
+	devs, raw, err := s.adb.ListFastbootDevices()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"devices": devs,
+		"output":  raw,
+	})
+}
+
+func (s *Server) handleFastbootGetVar(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	info, err := s.adb.GetFastbootVars(serial)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":   true,
+		"info": info,
+	})
+}
+
+func (s *Server) handleFastbootControl(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Command string `json:"command"`
+		Serial  string `json:"serial"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	var out string
+	var err error
+	var cmdLabel, msg string
+
+	switch req.Command {
+	case "devices":
+		cmdLabel = "fastboot devices"
+		out, err = s.adb.RunFastboot(8*time.Second, "devices")
+		msg = "Fastboot ဖုန်းချိတ်ဆက်မှု စစ်ဆေးပြီးပါပြီ"
+	case "reboot":
+		cmdLabel = "fastboot reboot"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "reboot")
+		msg = "Fastboot မှ ပုံမှန် Reboot ပြန်လုပ်ခိုင်းပြီးပါပြီ"
+	case "reboot-recovery":
+		cmdLabel = "fastboot reboot recovery"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "reboot", "recovery")
+		msg = "Recovery Mode သို့ Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "reboot-bootloader":
+		cmdLabel = "fastboot reboot bootloader"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "reboot", "bootloader")
+		msg = "Bootloader သို့ ပြန်ဝင်ခိုင်းပြီးပါပြီ"
+	case "reboot-fastboot":
+		cmdLabel = "fastboot reboot fastboot"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "reboot", "fastboot")
+		msg = "FastbootD Mode သို့ Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "set-active-a":
+		cmdLabel = "fastboot set_active a"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "set_active", "a")
+		msg = "Active Slot ကို Slot A ပြောင်းပြီးပါပြီ"
+	case "set-active-b":
+		cmdLabel = "fastboot set_active b"
+		out, err = s.adb.RunFastbootDevice(req.Serial, 10*time.Second, "set_active", "b")
+		msg = "Active Slot ကို Slot B ပြောင်းပြီးပါပြီ"
+	default:
+		writeErr(w, http.StatusBadRequest, "unknown fastboot command: "+req.Command)
+		return
+	}
+
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":      false,
+			"command": cmdLabel,
+			"output":  out,
+			"error":   err.Error(),
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"command": cmdLabel,
+		"message": msg,
+		"output":  out,
+	})
+}
+
+func (s *Server) handleFastbootRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Serial  string `json:"serial"`
+		Command string `json:"command"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	raw := strings.TrimSpace(req.Command)
+	if raw == "" {
+		writeErr(w, http.StatusBadRequest, "empty fastboot command")
+		return
+	}
+	raw = strings.TrimSpace(strings.TrimPrefix(raw, "fastboot "))
+	parts := strings.Fields(raw)
+	if len(parts) == 0 {
+		writeErr(w, http.StatusBadRequest, "empty fastboot arguments")
+		return
+	}
+	out, err := s.adb.RunFastbootDevice(req.Serial, 30*time.Second, parts...)
+	errStr := ""
+	if err != nil {
+		errStr = err.Error()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":     err == nil,
+		"output": out,
+		"error":  errStr,
+	})
+}
+
+func (s *Server) handleSamsungPorts(w http.ResponseWriter, r *http.Request) {
+	ports, err := ListSerialPorts()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":    true,
+		"ports": ports,
+	})
+}
+
+func (s *Server) handleSamsungDownloadMode(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Port string `json:"port"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	out, err := SendSamsungDownloadMode(req.Port)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":     false,
+			"output": out,
+			"error":  err.Error(),
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"output":  out,
+		"message": "Samsung Download (Odin) Mode သို့ Reboot Command (AT+FUS?) ပို့ပြီးပါပြီ!",
 	})
 }
 
