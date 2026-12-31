@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MYM-PC | ADB Adware &amp; Virus Remover v1.1</title>
+<title>MYM-PC | ADB Adware &amp; Virus Remover v1.2</title>
 <style>
   :root {
     --bg: #0a0f1e;
@@ -263,9 +263,31 @@
   tr.risk-critical td { background: rgba(239, 68, 68, 0.07); }
   tr.risk-high td { background: rgba(245, 158, 11, 0.05); }
 
-  .pkg-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: #e2e8f0; cursor: pointer; }
+  .pkg-cell { display: flex; align-items: center; gap: 11px; }
+  .app-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    object-fit: cover; background: #162038; border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .app-icon-sm { width: 34px; height: 34px; border-radius: 8px; }
+  .app-icon-lg { width: 46px; height: 46px; border-radius: 11px; }
+  .pkg-label { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; }
+  .pkg-name { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: #cbd5e1; cursor: pointer; word-break: break-all; }
   .pkg-name:hover { color: #60a5fa; text-decoration: underline; }
-  .pkg-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .pkg-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .root-badge {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    white-space: nowrap;
+  }
+  .root-badge.rooted {
+    background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7;
+  }
+  .root-badge.nonroot {
+    background: rgba(100, 116, 139, 0.18); border-color: rgba(100, 116, 139, 0.45); color: #cbd5e1;
+  }
+  .live-head-row { display: flex; align-items: center; gap: 12px; }
 
   .tag {
     display: inline-flex; align-items: center; gap: 4px;
@@ -407,7 +429,7 @@
       <div class="brand-title-row">
         <span class="shop-badge">MYM-PC</span>
         <h1>ADB Adware &amp; Virus Remover</h1>
-        <span class="ver-pill">v1.1</span>
+        <span class="ver-pill">v1.2</span>
       </div>
       <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ဖုန်းကြော်ငြာ Virus များကို USB / Wi-Fi ADB ဖြင့် ရှာဖွေဖျက်ဆီးစက်</div>
     </div>
@@ -420,6 +442,7 @@
         <option value="">-- ဖုန်းမချိတ်ရသေးပါ (No Device) --</option>
       </select>
     </div>
+    <span id="rootBadge" class="root-badge" style="display:none;">🔒 Non-Root</span>
     <button class="btn" id="btnRefreshDevices" onclick="refreshDevices(true)" data-i18n="btnRefresh">🔄 ပြန်စစ်</button>
     <button class="btn btn-primary" id="btnScanNow" onclick="scanDevice()" data-i18n="btnScan">🔍 Scan စစ်မည်</button>
     <button class="btn btn-cyan" onclick="switchTab('guides')" data-i18n="btnGuides">📚 Brand Guides</button>
@@ -472,11 +495,16 @@
           <button class="btn btn-sm" onclick="detectLiveAd(true)" data-i18n="btnDetectNow">⚡ ခုချက်ချင်းစစ်</button>
         </div>
       </div>
-      <p class="card-desc" data-i18n="liveDesc">ဖုန်းပေါ်တွင် ကြော်ငြာတက်လာသည့်အချိန် "ခုချက်ချင်းစစ်" သို့မဟုတ် "Live Monitor" ဖွင့်ထားပါက ကြော်ငြာပြနေသော App ၏ Package Name ကို တန်းဖမ်းပြပြီး ၁ ချက်တည်းဖျက်နိုင်ပါသည်။</p>
+      <p class="card-desc" data-i18n="liveDesc">ဖုန်းပေါ်တွင် ကြော်ငြာတက်လာသည့်အချိန် "ခုချက်ချင်းစစ်" သို့မဟုတ် "Live Monitor" ဖွင့်ထားပါက ကြော်ငြာပြနေသော App ၏ Icon နှင့် Package Name ကို တန်းဖမ်းပြပြီး ၁ ချက်တည်းဖျက်နိုင်ပါသည်။</p>
 
       <div id="liveBox" class="live-box">
-        <div id="liveStatusLine" style="color:var(--muted);" data-i18n="liveIdle">ဖုန်းချိတ်ပြီး စစ်ဆေးရန် အသင့်ဖြစ်နေပါသည်...</div>
-        <div id="livePkgDisplay" class="live-pkg" style="display:none;"></div>
+        <div class="live-head-row">
+          <img id="liveAdIcon" class="app-icon app-icon-lg" style="display:none;" alt="App Icon">
+          <div style="flex:1; min-width:0;">
+            <div id="liveStatusLine" style="color:var(--muted);" data-i18n="liveIdle">ဖုန်းချိတ်ပြီး စစ်ဆေးရန် အသင့်ဖြစ်နေပါသည်...</div>
+            <div id="livePkgDisplay" class="live-pkg" style="display:none;"></div>
+          </div>
+        </div>
         <div id="liveMeta" class="live-meta"></div>
         <div id="liveActions" class="live-actions" style="display:none;">
           <button class="btn btn-danger btn-sm" onclick="actionLiveAd('nuke')" data-i18n="btnNukeLive">💣 ချက်ချင်းအပြီးဖျက် (Nuke)</button>
@@ -588,6 +616,10 @@
             <input type="checkbox" id="chkAutoBackup" onchange="syncAutoBackupChip()">
             <span data-i18n="chkAutoBackup">💾 မဖျက်ခင် APK Backup ယူမည်</span>
           </label>
+          <label class="toggle-chip" id="rootDataChip" title="Root ရှိသောဖုန်းတွင် Account Login Data (/data/user/0) ပါ Backup ယူမည်">
+            <input type="checkbox" id="chkIncludeRootData" onchange="syncRootDataChip()">
+            <span>🔐 Account Data ပါ (Root)</span>
+          </label>
           <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer;">
             <input type="checkbox" id="chkIncludeSystem" onchange="scanDevice()">
             <span data-i18n="chkSystem">System Apps</span>
@@ -601,7 +633,7 @@
         <div><strong id="selectedCount">0</strong> <span data-i18n="selectedLabel">ခု ရွေးချယ်ထားသည်</span></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-danger btn-sm" onclick="batchAction('nuke')" data-i18n="btnBatchNuke">💣 ရွေးထားတာအကုန် အပြီးဖျက် (Nuke)</button>
-          <button class="btn btn-warn btn-sm" onclick="batchAction('disable')" data-i18n="btnBatchDisable">❄ Disable လုပ်မည်</button>
+          <button class="btn btn-warn btn-sm" onclick="batchAction('disable')" data-i18n="btnBatchDisable">❄ Disable (Account မပျက်)</button>
           <button class="btn btn-sm" onclick="batchAction('deny_overlay')" data-i18n="btnBatchOverlay">🚫 Popup ပိတ်မည်</button>
           <button class="btn btn-ghost btn-sm" onclick="clearSelection()" data-i18n="btnClearSel">မရွေးတော့ပါ</button>
         </div>
@@ -612,9 +644,9 @@
           <thead>
             <tr>
               <th style="width:36px;"><input type="checkbox" id="chkSelectAll" onchange="toggleSelectAll(this.checked)"></th>
-              <th data-i18n="colPackage">Package Name</th>
+              <th data-i18n="colPackage">App Icon &amp; Package Name</th>
               <th data-i18n="colRisk">အန္တရာယ်အဆင့် &amp; အကြောင်းရင်း</th>
-              <th style="width:310px;" data-i18n="colActions">လုပ်ဆောင်ချက်</th>
+              <th style="width:315px;" data-i18n="colActions">လုပ်ဆောင်ချက်</th>
             </tr>
           </thead>
           <tbody id="pkgTableBody">
@@ -704,21 +736,23 @@
     <div id="tab-backups" class="tab-panel">
       <div class="toolbar">
         <div>
-          <strong style="font-size:14.5px;">💾 MYM-PC Saved APK Backups</strong>
+          <strong style="font-size:14.5px;">💾 MYM-PC Saved APK &amp; Root Data Backups</strong>
           <div id="backupDirText" style="font-size:12px; color:var(--muted); font-family:var(--mono);"></div>
         </div>
         <button class="btn btn-sm" onclick="loadBackups()">🔄 စာရင်းပြန်စစ်</button>
       </div>
-      <p class="card-desc">Customer ဖုန်းထဲမှ App များ မဖျက်မီ Backup ယူထားသော APK များ (Split APK အပါအဝင်) ကို ဤနေရာတွင် သိမ်းဆည်းထားပါသည်။ လိုအပ်ပါက ၁ ချက်တည်း ဖုန်းထဲ ပြန်သွင်း (Restore) နိုင်ပါသည်။</p>
+      <div class="pro-tip" id="backupRootNote" style="margin-top:0; margin-bottom:12px;">
+        💡 <b>Account Data Backup မှတ်ချက်:</b> <b>🔓 Root ရှိသောဖုန်း</b> များတွင် <code>🔐 Account Data ပါ (Root)</code> ဖွင့်ထားပါက App Login / Data (<code>/data/user/0</code>) ပါ အပြည့်အစုံ သိမ်းပြီး Restore ပြန်သွင်းနိုင်ပါသည်။ <b>🔒 Non-Root ဖုန်း</b> များတွင် Account Data မပျက်စေလိုပါက Uninstall မလုပ်ဘဲ <b>❄ Disable</b> ကို အရင်သုံးပါ (ပြန်ဖွင့်လျှင် Account မပျက်ဘဲ တန်းပြန်ပေါ်ပါမည်)။
+      </div>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Package Name</th>
+              <th>App Icon &amp; Package</th>
               <th>Device &amp; Date</th>
-              <th>APK Files / Size</th>
-              <th style="width:210px;">Actions</th>
+              <th>Contents / Size</th>
+              <th style="width:290px;">Actions</th>
             </tr>
           </thead>
           <tbody id="backupsTableBody">
@@ -817,7 +851,7 @@
           <input type="text" id="shellInput" style="flex:1; font-family:var(--mono);" placeholder="ဥပမာ: pm list packages -3  (သို့)  pm uninstall --user 0 com.example.adware" onkeydown="if(event.key==='Enter') runCustomShell()">
           <button class="btn btn-primary" onclick="runCustomShell()">▶ Run</button>
         </div>
-        <div id="logBox" class="terminal-box">MYM-PC ADB Adware &amp; Virus Remover v1.1 Ready.</div>
+        <div id="logBox" class="terminal-box">MYM-PC ADB Adware &amp; Virus Remover v1.2 Ready.</div>
       </div>
     </div>
   </section>
@@ -825,7 +859,7 @@
 </main>
 
 <footer class="footer">
-  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB Adware &amp; Virus Remover v1.1 (Portable)</div>
+  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB Adware &amp; Virus Remover v1.2 (Portable)</div>
   <div id="footerAdbInfo" style="font-family:var(--mono);"></div>
 </footer>
 
@@ -833,7 +867,10 @@
 <div id="inspectModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('inspectModal')">
   <div class="modal">
     <div class="modal-head">
-      <h3 id="inspectTitle">Package Info</h3>
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <img id="inspectIcon" class="app-icon" alt="App Icon" style="display:none;">
+        <h3 id="inspectTitle" style="word-break:break-all;">Package Info</h3>
+      </div>
       <button class="btn btn-sm" onclick="closeModal('inspectModal')">✕</button>
     </div>
     <div id="inspectBody">Loading...</div>
@@ -850,10 +887,16 @@
     <p class="card-desc">အောက်ပါ App များသည် Known Adware Database နှင့် ကိုက်ညီသော သို့မဟုတ် Icon ဖျောက်ပြီး ကြော်ငြာ Popup / Accessibility သုံးနေသော App များ ဖြစ်ပါသည်။ Customer ထားချင်သော App ပါနေပါက အမှန်ခြစ်ဖြုတ်နိုင်ပါသည်။</p>
     <div id="autoCleanList" style="max-height:320px; overflow-y:auto; margin-bottom:12px;"></div>
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; border-top:1px solid var(--border); padding-top:12px;">
-      <label class="toggle-chip">
-        <input type="checkbox" id="chkAutoCleanBackup" checked>
-        <span>💾 မဖျက်ခင် APK Backup အရင်ယူမည်</span>
-      </label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <label class="toggle-chip">
+          <input type="checkbox" id="chkAutoCleanBackup" checked>
+          <span>💾 APK Backup ယူမည်</span>
+        </label>
+        <label class="toggle-chip" id="autoCleanRootChip">
+          <input type="checkbox" id="chkAutoCleanRootData">
+          <span>🔐 Account Data ပါ (Root)</span>
+        </label>
+      </div>
       <div style="display:flex; gap:8px;">
         <button class="btn" onclick="closeModal('autoCleanModal')">မလုပ်တော့ပါ</button>
         <button class="btn btn-danger" onclick="executeAutoClean()">💣 ရွေးထားတာအကုန် ချက်ချင်းရှင်းမည်</button>
@@ -1102,6 +1145,46 @@ function syncAutoBackupChip() {
   document.getElementById('autoBackupChip').classList.toggle('active', checked);
 }
 
+function syncRootDataChip() {
+  const chk = document.getElementById('chkIncludeRootData');
+  if (chk.checked && !isDeviceRooted() && devices.length > 0) {
+    toast('ℹ️ ဤဖုန်းသည် Non-Root ဖြစ်ပါသည် — Root ရှိသောဖုန်းတွင်သာ Account Data ပါ Backup ရနိုင်ပါမည် (Non-Root အတွက် ❄ Disable သုံးပါ)', 'warn');
+  }
+  document.getElementById('rootDataChip').classList.toggle('active', chk.checked);
+}
+
+function isDeviceRooted() {
+  const d = devices.find(x => x.serial === selectedSerial);
+  return !!(d && d.isRooted);
+}
+
+function updateRootBadge() {
+  const badge = document.getElementById('rootBadge');
+  const d = devices.find(x => x.serial === selectedSerial);
+  if (!d || d.state !== 'device') {
+    badge.style.display = 'none';
+    return;
+  }
+  badge.style.display = 'inline-block';
+  if (d.isRooted) {
+    badge.className = 'root-badge rooted';
+    badge.textContent = '🔓 ROOTED (Data Backup OK)';
+    badge.title = 'Root access detected (uid=0). Full Account Data Backup & Restore is enabled!';
+  } else {
+    badge.className = 'root-badge nonroot';
+    badge.textContent = '🔒 Non-Root (APK Only)';
+    badge.title = 'Non-Root phone: APK Backup only. Use Disable to keep account data intact.';
+  }
+}
+
+function pkgIconUrl(pkg, isHidden = false) {
+  return `/api/package/icon?serial=${encodeURIComponent(selectedSerial)}&package=${encodeURIComponent(pkg)}${isHidden ? '&hidden=1' : ''}`;
+}
+
+function backupIconUrl(id, pkg) {
+  return `/api/backup/icon?id=${encodeURIComponent(id)}&package=${encodeURIComponent(pkg)}`;
+}
+
 function toast(msg, type = 'ok') {
   const wrap = document.getElementById('toastWrap');
   const el = document.createElement('div');
@@ -1246,6 +1329,7 @@ async function refreshDevices(showToast = false) {
     sel.value = selectedSerial;
 
     const activeDev = devices.find(d => d.serial === selectedSerial);
+    updateRootBadge();
     if (activeDev && activeDev.state === 'device') {
       dot.className = 'status-dot ok';
       banner.classList.remove('show');
@@ -1268,6 +1352,7 @@ async function refreshDevices(showToast = false) {
 document.getElementById('deviceSelect').addEventListener('change', (e) => {
   selectedSerial = e.target.value;
   scanData = null;
+  updateRootBadge();
   if (selectedSerial) scanDevice();
 });
 
@@ -1351,6 +1436,7 @@ function renderLiveAd(info) {
   const box = document.getElementById('liveBox');
   const statusLine = document.getElementById('liveStatusLine');
   const pkgEl = document.getElementById('livePkgDisplay');
+  const iconEl = document.getElementById('liveAdIcon');
   const metaEl = document.getElementById('liveMeta');
   const actEl = document.getElementById('liveActions');
   const liveBadge = liveTimer ? '<span class="pulse"></span> LIVE ' : '';
@@ -1362,6 +1448,8 @@ function renderLiveAd(info) {
     pkgEl.style.display = 'block';
     pkgEl.style.color = '#fca5a5';
     pkgEl.textContent = info.suspectedAdPackage;
+    iconEl.src = pkgIconUrl(info.suspectedAdPackage, false);
+    iconEl.style.display = 'block';
     actEl.style.display = 'flex';
   } else {
     lastLivePkg = info.foregroundPackage || '';
@@ -1371,8 +1459,11 @@ function renderLiveAd(info) {
       pkgEl.style.display = 'block';
       pkgEl.style.color = '#93c5fd';
       pkgEl.textContent = 'Current Screen: ' + info.foregroundPackage;
+      iconEl.src = pkgIconUrl(info.foregroundPackage, false);
+      iconEl.style.display = 'block';
     } else {
       pkgEl.style.display = 'none';
+      iconEl.style.display = 'none';
     }
     actEl.style.display = lastLivePkg ? 'flex' : 'none';
   }
@@ -1477,16 +1568,23 @@ function renderPackages() {
 
     const instText = p.installer ? `Installer: ${p.installer}` : (p.isSystem ? 'Pre-installed System' : 'Installer: Unknown / APK');
     const pkgEsc = escapeAttr(p.packageName);
+    const isHidden = !p.isSystem && p.launcherChecked && !p.hasLauncherIcon;
+    const iconUrl = pkgIconUrl(p.packageName, isHidden);
 
     const disableOrEnableBtn = p.isDisabled
       ? `<button class="btn btn-ok btn-sm" onclick="runPackageAction(['${pkgEsc}'],'enable')">✅ Enable</button>`
-      : `<button class="btn btn-sm" onclick="runPackageAction(['${pkgEsc}'],'disable')">❄ Disable</button>`;
+      : `<button class="btn btn-sm" title="Safe Freeze — Account Login မပျက်ဘဲ App ကို ပိတ်ထားမည်" onclick="runPackageAction(['${pkgEsc}'],'disable')">❄ Disable</button>`;
 
     return `<tr class="${rowCls}">
       <td><input type="checkbox" ${checked} ${p.isCritical ? 'disabled' : ''} onchange="toggleSelectPkg('${pkgEsc}', this.checked)"></td>
       <td>
-        <div class="pkg-name" onclick="inspectPackage('${pkgEsc}')">${escapeHtml(p.packageName)}</div>
-        <div class="pkg-sub">${escapeHtml(instText)}</div>
+        <div class="pkg-cell">
+          <img class="app-icon" loading="lazy" src="${iconUrl}" alt="" onclick="inspectPackage('${pkgEsc}')" style="cursor:pointer;">
+          <div style="min-width:0;">
+            <div class="pkg-name" onclick="inspectPackage('${pkgEsc}')">${escapeHtml(p.packageName)}</div>
+            <div class="pkg-sub">${escapeHtml(instText)}</div>
+          </div>
+        </div>
       </td>
       <td>
         <div>${tags.join('')}</div>
@@ -1495,7 +1593,7 @@ function renderPackages() {
       <td>
         <div class="row-actions">
           <button class="btn btn-danger btn-sm" onclick="runPackageAction(['${pkgEsc}'],'nuke', ${p.isCritical})">💣 Nuke</button>
-          <button class="btn btn-cyan btn-sm" title="Backup APK to MYM-PC-Backups" onclick="backupPackageNow('${pkgEsc}')">💾</button>
+          <button class="btn btn-cyan btn-sm" title="Backup APK (+ Root Account Data if enabled)" onclick="backupPackageNow('${pkgEsc}')">💾</button>
           <button class="btn btn-warn btn-sm" onclick="runPackageAction(['${pkgEsc}'],'force_stop')">⏹</button>
           ${disableOrEnableBtn}
           <button class="btn btn-sm" onclick="inspectPackage('${pkgEsc}')">ℹ</button>
@@ -1519,17 +1617,22 @@ function openAutoCleanModal() {
     return;
   }
 
-  listEl.innerHTML = targets.map(p => `
+  document.getElementById('chkAutoCleanRootData').checked = isDeviceRooted() && document.getElementById('chkIncludeRootData').checked;
+
+  listEl.innerHTML = targets.map(p => {
+    const isHidden = !p.isSystem && p.launcherChecked && !p.hasLauncherIcon;
+    return `
     <label class="autoclean-item" style="cursor:pointer;">
-      <input type="checkbox" class="autoclean-chk" value="${escapeAttr(p.packageName)}" checked style="margin-top:3px;">
-      <div>
+      <input type="checkbox" class="autoclean-chk" value="${escapeAttr(p.packageName)}" checked style="margin-top:8px;">
+      <img class="app-icon app-icon-sm" loading="lazy" src="${pkgIconUrl(p.packageName, isHidden)}" alt="">
+      <div style="min-width:0;">
         <code>${escapeHtml(p.packageName)}</code>
         <div style="font-size:12px; color:#cbd5e1; margin-top:2px;">
           ${p.isKnownAdware ? `🎯 ${escapeHtml(p.adwareCategory)}` : escapeHtml((p.riskReasons || []).join(' • '))}
         </div>
       </div>
-    </label>
-  `).join('');
+    </label>`;
+  }).join('');
 
   openModal('autoCleanModal');
 }
@@ -1538,19 +1641,26 @@ function executeAutoClean() {
   const checked = Array.from(document.querySelectorAll('.autoclean-chk:checked')).map(el => el.value);
   if (checked.length === 0) { toast('ဖျက်မည့် App အနည်းဆုံး ၁ ခု ရွေးပါ', 'warn'); return; }
   const backupFirst = document.getElementById('chkAutoCleanBackup').checked;
+  const includeData = document.getElementById('chkAutoCleanRootData').checked;
   closeModal('autoCleanModal');
-  runPackageAction(checked, 'nuke', false, backupFirst);
+  runPackageAction(checked, 'nuke', false, backupFirst, includeData);
 }
 
-/* APK BACKUP & RESTORE */
-async function backupPackageNow(pkg) {
+/* APK & ROOT DATA BACKUP / RESTORE */
+async function backupPackageNow(pkg, forceIncludeData = null) {
   if (!requireDevice() || !pkg) return;
-  toast(`💾 Backup ယူနေသည်: ${pkg}...`, 'warn');
-  appendLog(`Backing up APK: ${pkg}`, 'log-cmd');
+  const includeData = forceIncludeData !== null ? forceIncludeData : document.getElementById('chkIncludeRootData').checked;
+  toast(`💾 Backup ယူနေသည်: ${pkg}${includeData ? ' (+ Root Data)' : ''}...`, 'warn');
+  appendLog(`Backing up APK (includeData=${includeData}): ${pkg}`, 'log-cmd');
   try {
     const res = await api('/api/backup/create', {
       method: 'POST',
-      body: JSON.stringify({ serial: selectedSerial, deviceModel: currentDeviceModel(), package: pkg })
+      body: JSON.stringify({
+        serial: selectedSerial,
+        deviceModel: currentDeviceModel(),
+        package: pkg,
+        includeData
+      })
     });
     if (!res.ok) throw new Error(res.error);
     toast(`✅ ${res.message}`, 'ok');
@@ -1574,31 +1684,54 @@ async function loadBackups() {
       tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Backup ယူထားသော APK မရှိသေးပါ</td></tr>';
       return;
     }
-    tbody.innerHTML = list.map(b => `
+    tbody.innerHTML = list.map(b => {
+      const idEsc = escapeAttr(b.id);
+      const pkgEsc = escapeAttr(b.packageName);
+      const dataBadge = b.hasData
+        ? `<span class="tag tag-safe">🔐 APK + Account Data (${formatBytes(b.dataBytes)})</span>`
+        : `<span class="tag tag-low">📦 APK Only</span>`;
+      const restoreDataBtn = b.hasData
+        ? `<button class="btn btn-primary btn-sm" onclick="restoreBackup('${idEsc}', '${pkgEsc}', true)">🔐 Restore + Data</button>`
+        : '';
+      return `
       <tr>
-        <td><div class="pkg-name" style="cursor:default;">${escapeHtml(b.packageName)}</div><div class="pkg-sub">${escapeHtml(b.id)}</div></td>
-        <td><div>${escapeHtml(b.deviceModel || b.serial)}</div><div class="pkg-sub">${escapeHtml(b.createdAt)}</div></td>
-        <td><div>${b.apkFiles.length} APK file(s)</div><div class="pkg-sub">${formatBytes(b.totalBytes)}</div></td>
         <td>
-          <div class="row-actions">
-            <button class="btn btn-ok btn-sm" onclick="restoreBackup('${escapeAttr(b.id)}', '${escapeAttr(b.packageName)}')">📲 Restore</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteBackup('${escapeAttr(b.id)}')">🗑 Delete</button>
+          <div class="pkg-cell">
+            <img class="app-icon" loading="lazy" src="${backupIconUrl(b.id, b.packageName)}" alt="">
+            <div style="min-width:0;">
+              ${b.appLabel ? `<div class="pkg-label">${escapeHtml(b.appLabel)}</div>` : ''}
+              <div class="pkg-name" style="cursor:default;">${escapeHtml(b.packageName)}</div>
+              <div class="pkg-sub">${escapeHtml(b.id)}</div>
+            </div>
           </div>
         </td>
-      </tr>
-    `).join('');
+        <td><div>${escapeHtml(b.deviceModel || b.serial)}</div><div class="pkg-sub">${escapeHtml(b.createdAt)}</div></td>
+        <td>
+          <div>${dataBadge}</div>
+          <div class="pkg-sub">${b.apkFiles.length} APK(s) • Total ${formatBytes(b.totalBytes)}</div>
+        </td>
+        <td>
+          <div class="row-actions">
+            ${restoreDataBtn}
+            <button class="btn btn-ok btn-sm" onclick="restoreBackup('${idEsc}', '${pkgEsc}', false)">📲 Restore APK</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteBackup('${idEsc}')">🗑</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
   } catch (_) {}
 }
 
-async function restoreBackup(id, pkg) {
+async function restoreBackup(id, pkg, restoreData = false) {
   if (!requireDevice()) return;
-  if (!confirm(`"${pkg}" ကို ချိတ်ထားသော ဖုန်းထဲ ပြန်သွင်း (Restore) မည်လား?`)) return;
-  toast('📲 APK ပြန်သွင်းနေသည်...', 'warn');
-  appendLog(`Restoring backup ${id}...`, 'log-cmd');
+  const label = restoreData ? 'APK နှင့် 🔐 Account Data ပါ' : 'APK ဖိုင်';
+  if (!confirm(`"${pkg}" (${label}) ကို ချိတ်ထားသော ဖုန်းထဲ ပြန်သွင်း (Restore) မည်လား?`)) return;
+  toast(`📲 ${label} ပြန်သွင်းနေသည်...`, 'warn');
+  appendLog(`Restoring backup ${id} (restoreData=${restoreData})...`, 'log-cmd');
   try {
     const res = await api('/api/backup/restore', {
       method: 'POST',
-      body: JSON.stringify({ serial: selectedSerial, id })
+      body: JSON.stringify({ serial: selectedSerial, id, restoreData })
     });
     if (!res.ok) throw new Error(res.error);
     toast('✅ ' + res.message, 'ok');
@@ -1791,7 +1924,7 @@ function batchAction(act) {
   runPackageAction(pkgs, act);
 }
 
-async function runPackageAction(pkgs, action, isCritical = false, overrideBackup = null) {
+async function runPackageAction(pkgs, action, isCritical = false, overrideBackup = null, overrideIncludeData = null) {
   if (!requireDevice()) return;
   if (isCritical) {
     if (!confirm(`⚠️ အထူးသတိပေးချက်!\n\n${pkgs.join(', ')} သည် Android Core System App ဖြစ်ပါသည်။ ဖျက်လိုက်ပါက ဖုန်း Boot မတက်ခြင်း (Bootloop) ဖြစ်နိုင်ပါသည်။\n\nဆက်လုပ်ရန် သေချာပါသလား?`)) return;
@@ -1800,7 +1933,8 @@ async function runPackageAction(pkgs, action, isCritical = false, overrideBackup
   }
 
   const backupBefore = overrideBackup !== null ? overrideBackup : document.getElementById('chkAutoBackup').checked;
-  appendLog(`Executing [${action}] (backupBefore=${backupBefore}) on: ${pkgs.join(', ')}`, 'log-cmd');
+  const includeData = overrideIncludeData !== null ? overrideIncludeData : document.getElementById('chkIncludeRootData').checked;
+  appendLog(`Executing [${action}] (backupBefore=${backupBefore}, includeData=${includeData}) on: ${pkgs.join(', ')}`, 'log-cmd');
   try {
     const res = await api('/api/package/action', {
       method: 'POST',
@@ -1809,7 +1943,8 @@ async function runPackageAction(pkgs, action, isCritical = false, overrideBackup
         deviceModel: currentDeviceModel(),
         action,
         packages: pkgs,
-        backupBefore
+        backupBefore,
+        includeData
       })
     });
     if (!res.ok) throw new Error(res.error);
@@ -1840,7 +1975,10 @@ async function runPackageAction(pkgs, action, isCritical = false, overrideBackup
 
 async function inspectPackage(pkg) {
   if (!requireDevice()) return;
-  document.getElementById('inspectTitle').textContent = '📦 ' + pkg;
+  const iconEl = document.getElementById('inspectIcon');
+  iconEl.src = pkgIconUrl(pkg, false);
+  iconEl.style.display = 'block';
+  document.getElementById('inspectTitle').textContent = pkg;
   document.getElementById('inspectBody').innerHTML = '<div class="empty-state">⏳ အချက်အလက် ဆွဲယူနေသည်...</div>';
   openModal('inspectModal');
   try {
@@ -1850,6 +1988,10 @@ async function inspectPackage(pkg) {
     const perms = (d.permissions && d.permissions.length)
       ? d.permissions.map(p => `<span class="tag tag-high">${escapeHtml(p)}</span>`).join('')
       : '<span style="color:var(--muted)">အထူးအန္တရာယ်ရှိ Permission မတွေ့ပါ</span>';
+
+    const rootBtn = isDeviceRooted()
+      ? `<button class="btn btn-primary" onclick="closeModal('inspectModal'); backupPackageNow('${escapeAttr(pkg)}', true)">🔐 Backup APK + Account Data (Root)</button>`
+      : '';
 
     document.getElementById('inspectBody').innerHTML = `
       <div class="kv-grid">
@@ -1866,10 +2008,11 @@ async function inspectPackage(pkg) {
       </div>
       <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:12px;">
         <button class="btn btn-danger" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'nuke')">💣 အပြီးဖျက် (Nuke)</button>
-        <button class="btn btn-cyan" onclick="closeModal('inspectModal'); backupPackageNow('${escapeAttr(pkg)}')">💾 Backup APK</button>
+        ${rootBtn}
+        <button class="btn btn-cyan" onclick="closeModal('inspectModal'); backupPackageNow('${escapeAttr(pkg)}', false)">💾 Backup APK</button>
         <button class="btn btn-warn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'deny_overlay')">🚫 Popup ပိတ်</button>
         <button class="btn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'clear_data')">🧹 Clear Data</button>
-        <button class="btn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'disable')">❄ Disable</button>
+        <button class="btn" onclick="closeModal('inspectModal'); runPackageAction(['${escapeAttr(pkg)}'],'disable')">❄ Disable (Account မပျက်)</button>
       </div>
     `;
   } catch (e) {

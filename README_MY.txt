@@ -1,5 +1,5 @@
 ======================================================================
-  MYM-PC | ADB Adware & Virus Remover v1.1 (Windows Portable Edition)
+  MYM-PC | ADB Adware & Virus Remover v1.2 (Windows Portable Edition)
 ======================================================================
 
 MYM-PC ဖုန်းဆိုင်အတွက် အထူးထုတ်လုပ်ထားသော Android ကြော်ငြာ Virus / Adware
@@ -12,14 +12,13 @@ MYM-PC ဖုန်းဆိုင်အတွက် အထူးထုတ်လ
    "Google ADB Auto-Download" ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲပါ။
 3. ဖုန်းကို USB ကြိုး (သို့) Wireless ADB (Wi-Fi) ဖြင့် ချိတ်ဆက်ပြီး "Scan စစ်မည်" နှိပ်ပါ။
 
-[v1.1 အဓိက Features များ]
-- MYM-PC Shop Branding (v1.1)
-- Auto Clean Known Adware: ဖုန်းဆိုင်တွေမှာ အဖြစ်များတဲ့ Adware / Fake Cleaner / Hidden Popup
-  App များကို Database ဖြင့် ခွဲခြားပြီး ၁ ချက်တည်း အကုန်ရှင်းလင်းနိုင်သည်။
-- APK Backup & Restore: Customer App များ မဖျက်မီ PC (MYM-PC-Backups Folder) ထဲသို့
-  Split APK အပါအဝင် Backup ယူထားပြီး လိုအပ်ပါက ၁ ချက်တည်း ဖုန်းထဲ ပြန်သွင်းနိုင်သည်။
-- Wireless ADB (Wi-Fi): USB Data Pin ပျက်နေသောဖုန်းများအတွက် Android 11+ Pairing / Wi-Fi
-  Connect နှင့် USB မှ Wi-Fi (TCP/IP 5555) ပြောင်းချိတ်နိုင်သည်။
-- Brand Guides (Safe Mode & USB Debugging): Samsung, Xiaomi/Redmi, Oppo/Realme,
-  Vivo, Tecno/Infinix, Huawei Brand အလိုက် Safe Mode & ADB ဖွင့်နည်းများ ပါဝင်သည်။
-- Live Ad Detector + Quick Remove + Rescue Shortcuts + Custom ADB Terminal။
+[v1.2 အသစ်ပါဝင်သော Features များ]
+- Real APK Icons: App စာရင်း၊ Live Ad Detector၊ Auto Clean Modal၊ Package Info နှင့်
+  APK Backups စာရင်းအားလုံးတွင် ဖုန်းထဲက APK Icon အစစ်များ ပေါ်အောင် ထည့်ပေးထားသည်။
+  (Icon ဖျောက်ထားသော Hidden Adware များကို အနီရောင် NO ICON တံဆိပ်ဖြင့် ထင်ရှားစွာပြသည်)
+- Root Full Account Data Backup & Restore: Root (Magisk/su) ရှိသောဖုန်းများကို အလိုအလျောက်
+  သိရှိပြီး "🔐 Account Data ပါ (Root)" ဖွင့်ထားပါက /data/user/0/<pkg> Account Login Data ပါ
+  Backup သိမ်းပြီး Restore (chown + SELinux restorecon ပါ) ပြန်သွင်းနိုင်သည်။
+- Safe Freeze Workflow (Non-Root ဖုန်းများအတွက်): Account Data မပျက်စေလိုသော App များကို
+  Uninstall မလုပ်ဘဲ "❄ Disable" ဖြင့် ပိတ်ထားပြီး လိုအပ်ပါက "Enable" ဖြင့် Account မပျက်ဘဲ ပြန်ဖွင့်နိုင်သည်။
+- 1-Click Auto Clean Known Adware + Wireless ADB (Wi-Fi) + Brand Guides (Safe Mode)။

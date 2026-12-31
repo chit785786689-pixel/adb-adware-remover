@@ -11,6 +11,7 @@ import (
 
 type Server struct {
 	adb      *ADBManager
+	icons    *IconCache
 	shutdown func()
 }
 
@@ -39,8 +40,10 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/scan", s.handleScan)
 	mux.HandleFunc("/api/live-ad", s.handleLiveAd)
 	mux.HandleFunc("/api/package/inspect", s.handleInspectPackage)
+	mux.HandleFunc("/api/package/icon", s.handlePackageIcon)
 	mux.HandleFunc("/api/package/action", s.handlePackageAction)
 	mux.HandleFunc("/api/backup/create", s.handleBackupCreate)
+	mux.HandleFunc("/api/backup/icon", s.handleBackupIcon)
 	mux.HandleFunc("/api/backups", s.handleBackupsList)
 	mux.HandleFunc("/api/backup/restore", s.handleBackupRestore)
 	mux.HandleFunc("/api/backup/delete", s.handleBackupDelete)
@@ -208,6 +211,7 @@ func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
 		Action       string   `json:"action"`
 		Packages     []string `json:"packages"`
 		BackupBefore bool     `json:"backupBefore"`
+		IncludeData  bool     `json:"includeData"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON")
@@ -233,7 +237,7 @@ func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
 		var backupID string
 		var backupStep *ActionStepLog
 		if req.BackupBefore && (req.Action == "nuke" || req.Action == "uninstall" || req.Action == "uninstall_user0") {
-			rec, bErr := s.adb.BackupPackage(req.Serial, req.DeviceModel, pkg)
+			rec, bErr := s.adb.BackupPackage(req.Serial, req.DeviceModel, pkg, req.IncludeData)
 			if bErr != nil {
 				backupStep = &ActionStepLog{
 					Command: "backup apk " + pkg,
@@ -242,9 +246,13 @@ func (s *Server) handlePackageAction(w http.ResponseWriter, r *http.Request) {
 				}
 			} else {
 				backupID = rec.ID
+				dataTag := ""
+				if rec.HasData {
+					dataTag = " + Root Account Data"
+				}
 				backupStep = &ActionStepLog{
 					Command: "backup apk " + pkg,
-					Output:  fmt.Sprintf("Saved %d APK(s) -> %s", len(rec.APKFiles), rec.DirPath),
+					Output:  fmt.Sprintf("Saved %d APK(s)%s -> %s", len(rec.APKFiles), dataTag, rec.DirPath),
 					Success: true,
 				}
 			}
@@ -579,6 +587,75 @@ func (s *Server) handleShell(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func writeFallbackIconSVG(w http.ResponseWriter, pkg string, isHidden bool) {
+	letter := "?"
+	parts := strings.Split(pkg, ".")
+	if len(parts) > 0 {
+		last := strings.TrimSpace(parts[len(parts)-1])
+		if len(last) > 0 {
+			letter = strings.ToUpper(last[:1])
+		}
+	}
+	bg1, bg2 := "#1e3a8a", "#0f172a"
+	stroke := "#3b82f6"
+	sub := ""
+	if isHidden {
+		bg1, bg2 = "#7f1d1d", "#450a0a"
+		stroke = "#ef4444"
+		letter = "!"
+		sub = `<text x="24" y="42" text-anchor="middle" fill="#fca5a5" font-family="sans-serif" font-size="7.5" font-weight="700">NO ICON</text>`
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%%" stop-color="%s"/><stop offset="100%%" stop-color="%s"/></linearGradient></defs>
+  <rect x="1" y="1" width="46" height="46" rx="11" fill="url(#g)" stroke="%s" stroke-width="1.5"/>
+  <text x="24" y="29" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI,sans-serif" font-size="20" font-weight="800">%s</text>%s
+</svg>`, bg1, bg2, stroke, letter, sub)
+
+	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(svg))
+}
+
+func (s *Server) handlePackageIcon(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	pkg := strings.TrimSpace(r.URL.Query().Get("package"))
+	isHidden := r.URL.Query().Get("hidden") == "1"
+
+	if err := validatePackageName(pkg); err != nil {
+		writeFallbackIconSVG(w, "?", isHidden)
+		return
+	}
+
+	meta, err := s.adb.FetchPackageIcon(s.icons, serial, pkg)
+	if err != nil || meta == nil || len(meta.IconData) == 0 {
+		writeFallbackIconSVG(w, pkg, isHidden)
+		return
+	}
+
+	if meta.Label != "" {
+		w.Header().Set("X-App-Label", meta.Label)
+	}
+	w.Header().Set("Content-Type", meta.ContentType)
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(meta.IconData)
+}
+
+func (s *Server) handleBackupIcon(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	pkg := strings.TrimSpace(r.URL.Query().Get("package"))
+	data, ct, err := GetBackupIcon(id)
+	if err != nil || len(data) == 0 {
+		writeFallbackIconSVG(w, pkg, false)
+		return
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}
+
 func (s *Server) handleBackupCreate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "POST required")
@@ -588,20 +665,27 @@ func (s *Server) handleBackupCreate(w http.ResponseWriter, r *http.Request) {
 		Serial      string `json:"serial"`
 		DeviceModel string `json:"deviceModel"`
 		Package     string `json:"package"`
+		IncludeData bool   `json:"includeData"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
-	rec, err := s.adb.BackupPackage(req.Serial, req.DeviceModel, req.Package)
+	rec, err := s.adb.BackupPackage(req.Serial, req.DeviceModel, req.Package, req.IncludeData)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	msg := fmt.Sprintf("APK Backup သိမ်းပြီးပါပြီ (%d files)", len(rec.APKFiles))
+	if rec.HasData {
+		msg = fmt.Sprintf("APK + 🔐 Root Account Data Backup သိမ်းပြီးပါပြီ (%d APK + data.tar.gz)", len(rec.APKFiles))
+	} else if req.IncludeData && rec.DataNote != "" {
+		msg = msg + " — " + rec.DataNote
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":      true,
 		"backup":  rec,
-		"message": fmt.Sprintf("APK Backup သိမ်းပြီးပါပြီ (%d files)", len(rec.APKFiles)),
+		"message": msg,
 	})
 }
 
@@ -624,22 +708,27 @@ func (s *Server) handleBackupRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Serial string `json:"serial"`
-		ID     string `json:"id"`
+		Serial      string `json:"serial"`
+		ID          string `json:"id"`
+		RestoreData bool   `json:"restoreData"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
-	out, err := s.adb.RestoreBackup(req.Serial, req.ID)
+	out, err := s.adb.RestoreBackup(req.Serial, req.ID, req.RestoreData)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, fmt.Sprintf("%v %s", err, out))
 		return
 	}
+	msg := "Backup APK ကို ဖုန်းထဲ ပြန်သွင်းပြီးပါပြီ (Restored)"
+	if req.RestoreData {
+		msg = "APK + 🔐 Account Data ကို ဖုန်းထဲ အပြည့်အစုံ ပြန်သွင်းပြီးပါပြီ!"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":      true,
 		"output":  out,
-		"message": "Backup APK ကို ဖုန်းထဲ ပြန်သွင်းပြီးပါပြီ (Restored)",
+		"message": msg,
 	})
 }
 

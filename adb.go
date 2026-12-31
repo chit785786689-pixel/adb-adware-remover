@@ -38,6 +38,7 @@ type DeviceInfo struct {
 	AndroidVersion string `json:"androidVersion"`
 	SDKVersion     string `json:"sdkVersion"`
 	TransportID    string `json:"transportId"`
+	IsRooted       bool   `json:"isRooted"`
 }
 
 type ADBManager struct {
@@ -220,6 +221,31 @@ func (m *ADBManager) RestartServer() (string, error) {
 	return m.Run(12*time.Second, "start-server")
 }
 
+func (m *ADBManager) CheckRoot(serial string) bool {
+	out, err := m.Shell(serial, 4*time.Second, "su", "-c", "id")
+	if err == nil && strings.Contains(out, "uid=0") {
+		return true
+	}
+	out2, err2 := m.Shell(serial, 4*time.Second, "su", "0", "id")
+	if err2 == nil && strings.Contains(out2, "uid=0") {
+		return true
+	}
+	return false
+}
+
+func (m *ADBManager) RunRootShell(serial string, timeout time.Duration, rootCmd string) (string, error) {
+	out, err := m.Shell(serial, timeout, "su", "-c", rootCmd)
+	if err == nil {
+		return out, nil
+	}
+	// Fallback for Android versions / su binaries using `su 0 sh -c`
+	out2, err2 := m.Shell(serial, timeout, "su", "0", "sh", "-c", rootCmd)
+	if err2 == nil {
+		return out2, nil
+	}
+	return out, err
+}
+
 func (m *ADBManager) ListDevices() ([]DeviceInfo, error) {
 	out, err := m.Run(10*time.Second, "devices", "-l")
 	if err != nil {
@@ -240,6 +266,7 @@ func (m *ADBManager) ListDevices() ([]DeviceInfo, error) {
 			}
 			devices[i].AndroidVersion = strings.TrimSpace(ver)
 			devices[i].SDKVersion = strings.TrimSpace(sdk)
+			devices[i].IsRooted = m.CheckRoot(devices[i].Serial)
 		}
 	}
 	return devices, nil
