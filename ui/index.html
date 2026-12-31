@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MYM-PC | ADB Adware &amp; Virus Remover v1.2</title>
+<title>MYM-PC | ADB Adware &amp; Virus Remover v1.3</title>
 <style>
   :root {
     --bg: #0a0f1e;
@@ -306,6 +306,21 @@
   .reasons-list li { margin-bottom: 2px; }
   .row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 
+  /* Device Info & ADB Basic */
+  .adb-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .info-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .info-card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .info-card .ic-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .info-card .ic-val { font-size: 14.5px; font-weight: 700; color: #fff; word-break: break-word; }
+  .info-card .ic-sub { font-size: 11.5px; color: #93c5fd; font-family: var(--mono); margin-top: 3px; word-break: break-all; }
+  .prop-scroll { max-height: 320px; overflow-y: auto; }
+
   /* Wireless & Shortcuts & Brand Guides */
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
   .shortcut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -429,7 +444,7 @@
       <div class="brand-title-row">
         <span class="shop-badge">MYM-PC</span>
         <h1>ADB Adware &amp; Virus Remover</h1>
-        <span class="ver-pill">v1.2</span>
+        <span class="ver-pill">v1.3</span>
       </div>
       <div class="sub" data-i18n="subtitle">MYM-PC Phone Service Toolkit • ဖုန်းကြော်ငြာ Virus များကို USB / Wi-Fi ADB ဖြင့် ရှာဖွေဖျက်ဆီးစက်</div>
     </div>
@@ -549,6 +564,9 @@
         <span data-i18n="tabApps">📦 App စာရင်း &amp; Auto Scan</span>
         <span id="badgeSuspicious" class="badge-cnt danger">0</span>
       </button>
+      <button class="tab" data-tab="devinfo" onclick="switchTab('devinfo')">
+        <span data-i18n="tabDevInfo">📱 Device Info &amp; ADB Basic</span>
+      </button>
       <button class="tab" data-tab="hijackers" onclick="switchTab('hijackers')">
         <span data-i18n="tabHijackers">🔐 Accessibility / Admin / Overlay</span>
         <span id="badgeHijackers" class="badge-cnt">0</span>
@@ -653,6 +671,89 @@
             <tr><td colspan="4" class="empty-state" data-i18n="emptyScan">ဖုန်းချိတ်ပြီး "Scan စစ်မည်" ခလုတ်ကို နှိပ်ပါ။</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- TAB: DEVICE INFO & ADB BASIC -->
+    <div id="tab-devinfo" class="tab-panel">
+      <!-- ADB Basic Controls -->
+      <div class="subcard" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">⚡ ADB အခြေခံ Commands (Server / Devices / Reboot)</div>
+        </div>
+        <div class="adb-btn-row">
+          <button class="btn btn-ok" onclick="runADBControl('start-server')">▶ adb start-server</button>
+          <button class="btn btn-danger" onclick="runADBControl('kill-server')">⏹ adb kill-server</button>
+          <button class="btn btn-warn" onclick="runADBControl('restart-server')">♻ Restart Server</button>
+          <button class="btn btn-primary" onclick="runADBControl('devices')">📱 adb devices (ချိတ်ဆက်မှုစစ်)</button>
+          <button class="btn" onclick="confirmADBControl('reboot', 'ဖုန်းကို ပုံမှန် Reboot (adb reboot) လုပ်မည်လား?')">🔄 adb reboot</button>
+          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-recovery', 'ဖုန်းကို Recovery Mode ထဲ Reboot ဝင်မည်လား?')">🛠️ Reboot Recovery</button>
+          <button class="btn btn-cyan" onclick="confirmADBControl('reboot-bootloader', 'ဖုန်းကို Bootloader / Fastboot Mode ထဲ Reboot ဝင်မည်လား?')">⚡ Reboot Bootloader</button>
+        </div>
+        <div id="adbControlOut" class="terminal-box" style="max-height:130px;">Command output ကို ဤနေရာတွင် ပြပေးပါမည်...</div>
+      </div>
+
+      <!-- Full Device Info (adb shell getprop) -->
+      <div class="subcard" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div class="card-title">📊 Device Info (adb shell getprop)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnReadDevInfo" onclick="loadDeviceInfo(true)">🔄 Device Info စစ်မည် (getprop)</button>
+            <button class="btn btn-sm" onclick="copyDeviceInfo()">📋 Copy Info</button>
+          </div>
+        </div>
+
+        <div class="info-grid" id="devInfoCards">
+          <div class="info-card">
+            <div class="ic-lbl">Brand &amp; Model</div>
+            <div class="ic-val" id="diModel">-</div>
+            <div class="ic-sub" id="diCodename">Market / Codename: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Android Version</div>
+            <div class="ic-val" id="diAndroid">-</div>
+            <div class="ic-sub" id="diPatch">SDK / Security Patch: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">OS / UI Version</div>
+            <div class="ic-val" id="diOS">-</div>
+            <div class="ic-sub" id="diBuild">Build ID: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Chipset / SoC</div>
+            <div class="ic-val" id="diChipset">-</div>
+            <div class="ic-sub" id="diAbi">Hardware / ABI: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Boot Status (sys.boot_completed)</div>
+            <div class="ic-val" id="diBoot">-</div>
+            <div class="ic-sub" id="diLock">Bootloader: -</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-lbl">Battery / Root / Serial</div>
+            <div class="ic-val" id="diHealth">-</div>
+            <div class="ic-sub" id="diSerial">Serial: -</div>
+          </div>
+        </div>
+
+        <!-- Searchable Raw getprop Explorer -->
+        <div class="toolbar" style="margin-top:6px;">
+          <div style="font-size:13px; font-weight:700;">🔎 Raw <code>adb shell getprop</code> Explorer <span id="propCountBadge" class="ver-pill">0 props</span></div>
+          <input type="text" id="propSearchInput" oninput="renderPropsTable()" placeholder="🔍 ရှာရန် (ဥပမာ: model, soc, boot_completed, miui, version)..." style="min-width:300px;">
+        </div>
+        <div class="table-wrap prop-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:45%;">Property Key</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="propsTableBody">
+              <tr><td colspan="2" class="empty-state">ဖုန်းချိတ်ပြီး "Device Info စစ်မည် (getprop)" ကို နှိပ်ပါ။</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -851,7 +952,7 @@
           <input type="text" id="shellInput" style="flex:1; font-family:var(--mono);" placeholder="ဥပမာ: pm list packages -3  (သို့)  pm uninstall --user 0 com.example.adware" onkeydown="if(event.key==='Enter') runCustomShell()">
           <button class="btn btn-primary" onclick="runCustomShell()">▶ Run</button>
         </div>
-        <div id="logBox" class="terminal-box">MYM-PC ADB Adware &amp; Virus Remover v1.2 Ready.</div>
+        <div id="logBox" class="terminal-box">MYM-PC ADB Adware &amp; Virus Remover v1.3 Ready.</div>
       </div>
     </div>
   </section>
@@ -859,7 +960,7 @@
 </main>
 
 <footer class="footer">
-  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB Adware &amp; Virus Remover v1.2 (Portable)</div>
+  <div><strong>MYM-PC</strong> Phone Service Toolkit • ADB Adware &amp; Virus Remover v1.3 (Portable)</div>
   <div id="footerAdbInfo" style="font-family:var(--mono);"></div>
 </footer>
 
@@ -1352,6 +1453,7 @@ async function refreshDevices(showToast = false) {
 document.getElementById('deviceSelect').addEventListener('change', (e) => {
   selectedSerial = e.target.value;
   scanData = null;
+  lastDeviceInfo = null;
   updateRootBadge();
   if (selectedSerial) scanDevice();
 });
@@ -2054,10 +2156,149 @@ async function runCustomShell() {
   } catch (e) { appendLog('ERR: ' + e.message, 'log-err'); }
 }
 
+let lastDeviceInfo = null;
+
+function confirmADBControl(command, msg) {
+  if (!confirm(msg)) return;
+  runADBControl(command);
+}
+
+async function runADBControl(command) {
+  if (!adbFound) { toast('ADB မရှိသေးပါ — Auto-Download အရင်လုပ်ပါ', 'err'); return; }
+  if (['reboot', 'reboot-recovery', 'reboot-bootloader'].includes(command) && !requireDevice()) return;
+  const outBox = document.getElementById('adbControlOut');
+  outBox.textContent = `⏳ Running adb ${command}...`;
+  appendLog(`$ adb ${command}`, 'log-cmd');
+  try {
+    const res = await api('/api/adb/control', {
+      method: 'POST',
+      body: JSON.stringify({ command, serial: selectedSerial })
+    });
+    const text = `$ ${res.command || ('adb ' + command)}\n${res.output || '(OK — no output)'}${res.error ? '\nERR: ' + res.error : ''}`;
+    outBox.textContent = text;
+    if (res.ok) {
+      toast('✅ ' + (res.message || 'Done'), 'ok');
+      appendLog(res.output || res.message || 'OK', 'log-ok');
+      if (['devices', 'start-server', 'restart-server'].includes(command)) {
+        await refreshDevices(false);
+      } else if (command === 'kill-server') {
+        devices = [];
+        selectedSerial = '';
+        document.getElementById('deviceSelect').innerHTML = '<option value="">-- ADB Server ပိတ်ထားသည် --</option>';
+        document.getElementById('devDot').className = 'status-dot err';
+        updateRootBadge();
+      }
+    } else {
+      toast('⚠️ ' + (res.error || 'Command failed'), 'warn');
+      appendLog('ERR: ' + (res.error || res.output), 'log-err');
+    }
+  } catch (e) {
+    outBox.textContent = 'ERR: ' + e.message;
+    toast(e.message, 'err');
+  }
+}
+
+async function loadDeviceInfo(showNotice = false) {
+  if (!requireDevice()) return;
+  const btn = document.getElementById('btnReadDevInfo');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ getprop စစ်နေသည်...'; }
+  appendLog(`Reading device properties (adb shell getprop) for ${selectedSerial}...`, 'log-cmd');
+  try {
+    const res = await api(`/api/device/info?serial=${encodeURIComponent(selectedSerial)}`);
+    if (!res.ok) throw new Error(res.error);
+    lastDeviceInfo = res.info;
+    renderDeviceInfo(res.info);
+    appendLog(`Loaded ${res.info.propCount} properties (Model: ${res.info.model}, Chipset: ${res.info.chipset})`, 'log-ok');
+    if (showNotice) toast(`✅ Device Info စစ်ပြီးပါပြီ (${res.info.propCount} props)`, 'ok');
+  } catch (e) {
+    toast('Device Info Error: ' + e.message, 'err');
+    appendLog('getprop error: ' + e.message, 'log-err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Device Info စစ်မည် (getprop)'; }
+  }
+}
+
+function renderDeviceInfo(info) {
+  if (!info) return;
+  document.getElementById('diModel').textContent = [info.brand, info.model].filter(Boolean).join(' ') || '-';
+  document.getElementById('diCodename').textContent = `Market: ${info.marketName || '-'} • Device: ${info.deviceCodename || '-'}`;
+  document.getElementById('diAndroid').textContent = info.androidVersion ? `Android ${info.androidVersion}` : '-';
+  document.getElementById('diPatch').textContent = `SDK/API: ${info.sdkVersion || '-'} • Patch: ${info.securityPatch || '-'}`;
+  document.getElementById('diOS').textContent = info.osVersion || '-';
+  document.getElementById('diBuild').textContent = `Build: ${info.buildDisplayId || '-'}`;
+  document.getElementById('diChipset').textContent = info.chipset || '-';
+  document.getElementById('diAbi').textContent = `HW: ${info.hardware || '-'} • ABI: ${info.cpuAbi || '-'}`;
+  const bootDone = info.bootCompleted === '1';
+  document.getElementById('diBoot').innerHTML = bootDone
+    ? '<span style="color:#34d399;">✅ 1 (Boot Completed)</span>'
+    : `<span style="color:#fbbf24;">⏳ ${escapeHtml(info.bootCompleted || '0')} (Booting...)</span>`;
+  document.getElementById('diLock').textContent = `Bootloader: ${info.bootloaderLock || 'Unknown'}`;
+  const batt = [info.batteryLevel, info.batteryTemp].filter(Boolean).join(' / ') || '-';
+  document.getElementById('diHealth').textContent = `🔋 ${batt} • ${info.isRooted ? '🔓 ROOTED' : '🔒 Non-Root'}`;
+  document.getElementById('diSerial').textContent = `Serial: ${info.serialNo || selectedSerial || '-'}`;
+  document.getElementById('propCountBadge').textContent = `${info.propCount || 0} props`;
+  renderPropsTable();
+}
+
+function renderPropsTable() {
+  const tbody = document.getElementById('propsTableBody');
+  if (!lastDeviceInfo || !lastDeviceInfo.props) {
+    tbody.innerHTML = '<tr><td colspan="2" class="empty-state">ဖုန်းချိတ်ပြီး "Device Info စစ်မည် (getprop)" ကို နှိပ်ပါ။</td></tr>';
+    return;
+  }
+  const q = document.getElementById('propSearchInput').value.trim().toLowerCase();
+  const keys = Object.keys(lastDeviceInfo.props).sort();
+  const matched = [];
+  for (const k of keys) {
+    const v = lastDeviceInfo.props[k];
+    if (!q || k.toLowerCase().includes(q) || String(v).toLowerCase().includes(q)) {
+      matched.push([k, v]);
+    }
+  }
+  if (matched.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="2" class="empty-state">ကိုက်ညီသော Property မတွေ့ပါ</td></tr>';
+    return;
+  }
+  const limit = 250;
+  const rows = matched.slice(0, limit).map(([k, v]) => `
+    <tr>
+      <td style="font-family:var(--mono); font-size:12px; color:#93c5fd;">${escapeHtml(k)}</td>
+      <td style="font-family:var(--mono); font-size:12px; word-break:break-all;">${escapeHtml(v)}</td>
+    </tr>
+  `).join('');
+  const extra = matched.length > limit
+    ? `<tr><td colspan="2" style="text-align:center; color:var(--muted); font-size:12px;">... စုစုပေါင်း ${matched.length} ခုထဲမှ ပထမ ${limit} ခုကို ပြထားပါသည် — ရှာဖွေကွက်တွင် Keyword ရိုက်ရှာပါ</td></tr>`
+    : '';
+  tbody.innerHTML = rows + extra;
+}
+
+function copyDeviceInfo() {
+  if (!lastDeviceInfo) { toast('Device Info အရင်စစ်ပေးပါ', 'warn'); return; }
+  const d = lastDeviceInfo;
+  const txt = [
+    `[MYM-PC Device Info]`,
+    `Brand / Model: ${d.brand} ${d.model} ${d.marketName ? '(' + d.marketName + ')' : ''}`,
+    `Device Codename: ${d.deviceCodename}`,
+    `Android Version: Android ${d.androidVersion} (API ${d.sdkVersion})`,
+    `Security Patch: ${d.securityPatch || '-'}`,
+    `OS / UI Version: ${d.osVersion}`,
+    `Chipset / SoC: ${d.chipset} (${d.cpuAbi})`,
+    `sys.boot_completed: ${d.bootCompleted}`,
+    `Bootloader: ${d.bootloaderLock} | Root: ${d.isRooted ? 'Yes' : 'No'}`,
+    `Battery: ${d.batteryLevel || '-'} ${d.batteryTemp || ''}`,
+    `Serial: ${d.serialNo || selectedSerial}`
+  ].join('\n');
+  navigator.clipboard.writeText(txt).then(
+    () => toast('📋 Device Info ကို Copy ကူးပြီးပါပြီ', 'ok'),
+    () => toast('Copy မရပါ', 'err')
+  );
+}
+
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (name === 'backups') loadBackups();
+  if (name === 'devinfo' && selectedSerial && !lastDeviceInfo) loadDeviceInfo(false);
 }
 
 function openModal(id) { document.getElementById(id).classList.add('show'); }

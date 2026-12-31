@@ -1,36 +1,31 @@
-# 🛡️ MYM-PC | ADB Adware & Virus Remover v1.2 (Windows Portable)
+# 🛡️ MYM-PC | ADB Adware & Virus Remover v1.3 (Windows Portable)
 
-**MYM-PC** ဖုန်းဆိုင်အတွက် ထုတ်လုပ်ထားသော Android ကြော်ငြာ (Ads / Virus) များကို **USB / Wi-Fi ADB** ဖြင့် Windows PC မှ ချက်ချင်းရှာဖွေဖျက်ဆီးနိုင်သည့် Portable Software ဖြစ်ပါသည်။
-
-A lightweight, single-executable Windows service toolkit (Burmese + English UI) for **MYM-PC** to detect, inspect with real APK icons, back up (including Root account data), neutralize, and remove stubborn Android pop-up adware and viruses over USB or Wireless ADB.
+**MYM-PC** ဖုန်းဆိုင်အတွက် ထုတ်လုပ်ထားသော Android ကြော်ငြာ (Ads / Virus) ရှာဖွေဖျက်ဆီးရေး နှင့် **ADB Basic & Device Info (`getprop`)** Portable Windows Software ဖြစ်ပါသည်။
 
 ---
 
-## 📥 Direct Download (Windows 64-bit — v1.2.0)
+## 📥 Direct Download (Windows 64-bit — v1.3.0)
 
-👉 **[MYM-PC-ADB-Adware-Remover-v1.2-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.2.0/releases/MYM-PC-ADB-Adware-Remover-v1.2-Windows.zip)**
+👉 **[MYM-PC-ADB-Adware-Remover-v1.3-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန်](https://github.com/chit785786689-pixel/adb-adware-remover/raw/v1.3.0/releases/MYM-PC-ADB-Adware-Remover-v1.3-Windows.zip)**
 
 1. Zip ဖိုင်ကို Download ဆွဲဖြည်ပြီး **`MYM-PC-ADB-Adware-Remover.exe`** ကို Double-Click နှိပ်ဖွင့်ပါ။
 2. PC တွင် `adb.exe` မရှိသေးပါက Software ထဲရှိ **Google ADB Auto-Download** ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။
 
 ---
 
-## ✨ Features (v1.2.0)
+## ✨ Features (v1.3.0)
 
-- **🖼️ Real APK Icons Everywhere:** Pure-Go binary `AndroidManifest.xml` + `resources.arsc` + ZIP icon extractor (zero external tools needed) displays real app icons in the App Scanner, Live Ad Detector, Auto Clean modal, Package Inspector, and APK Backups tab — with red `NO ICON` badges highlighting hidden adware.
-- **🔐 Root Full Account Data Backup & Restore:** Automatically detects rooted devices (`su` / `uid=0`), backs up `/data/user/0/<pkg>` (`data.tar.gz`) alongside single/split APKs, and restores both APK + Account Login Data with automatic UID `chown` and SELinux `restorecon`.
-- **❄️ Safe Freeze Workflow (Non-Root):** Clear guidance and 1-click `Disable` / `Enable` to freeze suspicious apps without losing customer account logins on non-rooted phones.
-- **🏪 MYM-PC Shop Branding:** Dedicated header badge, icon, and portable backup folder (`MYM-PC-Backups`).
-- **🧹 1-Click Auto Clean Known Adware:** Curated signature database of fake cleaners, boosters, pop-up keyboards, and hidden overlay adware.
-- **📶 Wireless ADB (Wi-Fi):** Android 11+ Wireless Pairing (`adb pair` + `adb connect`) and 1-click USB-to-Wi-Fi (`adb tcpip 5555`).
-- **📚 Brand-by-Brand Safe Mode & ADB Guides:** Built-in Burmese cheat sheet for Samsung, Xiaomi/Redmi/Poco, Oppo/Realme/OnePlus, Vivo/iQOO, Tecno/Infinix/Itel, and Huawei/Honor.
-- **🎯 Live Ad Detector, Quick Remove, One-Click Nuke, Rescue Shortcuts & ADB Terminal.**
+- **📱 ADB Basic & Full Device Info (`getprop`):**
+  - 1-Click **`adb start-server`**, **`adb kill-server`**, **`adb devices`**, **`adb reboot`**, **`Reboot Recovery`**, and **`Reboot Bootloader`**.
+  - Instant **`adb shell getprop`** dashboard: **Model / Brand / Market Name**, **Android Version / SDK / Security Patch**, **OS Version** (HyperOS / MIUI / One UI / ColorOS / FuntouchOS / EMUI / HiOS), **Chipset / SoC / CPU ABI**, **`sys.boot_completed`**, **Battery**, **Root**, and **Bootloader Lock State** — plus **1-Click Copy** and a **searchable raw `getprop` explorer**!
+- **🖼️ Real APK Icons Everywhere:** Pure-Go binary `AndroidManifest.xml` + `resources.arsc` + ZIP icon extractor displays real app icons in all tabs and highlights hidden adware with `NO ICON`.
+- **🔐 Root Full Account Data Backup & Restore:** Auto-detects Root (`su` / `uid=0`), backs up `/data/user/0/<pkg>` (`data.tar.gz`) + APKs, and restores with UID `chown` + SELinux `restorecon`.
+- **❄️ Safe Freeze Workflow (Non-Root):** 1-Click `Disable` / `Enable` to test suspicious apps without losing customer logins.
+- **🧹 1-Click Auto Clean Known Adware, 📶 Wireless ADB (Wi-Fi), 📚 Brand Guides (Safe Mode), 🎯 Live Ad Detector & Rescue Terminal.**
 
 ---
 
 ## 🔧 Build from Source
-
-Requires Go 1.24+ (zero external dependencies):
 
 ```bash
 ./build.sh

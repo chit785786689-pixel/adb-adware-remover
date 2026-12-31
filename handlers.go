@@ -36,7 +36,9 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/adb/download", s.handleADBDownload)
 	mux.HandleFunc("/api/adb/path", s.handleADBPath)
 	mux.HandleFunc("/api/adb/restart", s.handleADBRestart)
+	mux.HandleFunc("/api/adb/control", s.handleADBControl)
 	mux.HandleFunc("/api/devices", s.handleDevices)
+	mux.HandleFunc("/api/device/info", s.handleDeviceInfo)
 	mux.HandleFunc("/api/scan", s.handleScan)
 	mux.HandleFunc("/api/live-ad", s.handleLiveAd)
 	mux.HandleFunc("/api/package/inspect", s.handleInspectPackage)
@@ -846,6 +848,88 @@ func (s *Server) handleWirelessEnableUSB(w http.ResponseWriter, r *http.Request)
 		"ip":      ip,
 		"output":  out,
 		"message": fmt.Sprintf("Wi-Fi ADB (%s:5555) ချိတ်ဆက်ပြီးပါပြီ — USB ကြိုးဖြုတ်နိုင်ပါပြီ!", ip),
+	})
+}
+
+func (s *Server) handleADBControl(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Command string `json:"command"`
+		Serial  string `json:"serial"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	var out string
+	var err error
+	var cmdLabel, msg string
+
+	switch req.Command {
+	case "start-server":
+		cmdLabel = "adb start-server"
+		out, err = s.adb.Run(12*time.Second, "start-server")
+		msg = "ADB Server ဖွင့်ပြီးပါပြီ (adb start-server)"
+	case "kill-server":
+		cmdLabel = "adb kill-server"
+		out, err = s.adb.Run(10*time.Second, "kill-server")
+		msg = "ADB Server ပိတ်ပြီးပါပြီ (adb kill-server)"
+	case "restart-server":
+		cmdLabel = "adb kill-server && adb start-server"
+		out, err = s.adb.RestartServer()
+		msg = "ADB Server ပြန်စပြီးပါပြီ"
+	case "devices":
+		cmdLabel = "adb devices -l"
+		out, err = s.adb.Run(10*time.Second, "devices", "-l")
+		msg = "ဖုန်းချိတ်ဆက်မှု စစ်ဆေးပြီးပါပြီ (adb devices)"
+	case "reboot":
+		cmdLabel = "adb reboot"
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot")
+		msg = "ဖုန်းကို Reboot ပြန်လုပ်ခိုင်းပြီးပါပြီ (adb reboot)"
+	case "reboot-recovery":
+		cmdLabel = "adb reboot recovery"
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot", "recovery")
+		msg = "Recovery Mode ထဲဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	case "reboot-bootloader":
+		cmdLabel = "adb reboot bootloader"
+		out, err = s.adb.RunDevice(req.Serial, 10*time.Second, "reboot", "bootloader")
+		msg = "Bootloader / Fastboot Mode ထဲဝင်ရန် Reboot လုပ်ခိုင်းပြီးပါပြီ"
+	default:
+		writeErr(w, http.StatusBadRequest, "unknown ADB control command: "+req.Command)
+		return
+	}
+
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":      false,
+			"command": cmdLabel,
+			"output":  out,
+			"error":   err.Error(),
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":      true,
+		"command": cmdLabel,
+		"message": msg,
+		"output":  out,
+	})
+}
+
+func (s *Server) handleDeviceInfo(w http.ResponseWriter, r *http.Request) {
+	serial := strings.TrimSpace(r.URL.Query().Get("serial"))
+	info, err := s.adb.GetDetailedDeviceInfo(serial)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":   true,
+		"info": info,
 	})
 }
 
