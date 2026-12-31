@@ -6,12 +6,13 @@ A lightweight, single-executable Windows tool (Burmese + English UI) to detect, 
 
 ---
 
-## 📥 Download (Windows 64-bit)
+## 📥 Direct Download (Windows 64-bit)
 
-👉 **[Releases စာမျက်နှာမှ Download ဆွဲရန် (v1.0.0)](https://github.com/chit785786689-pixel/adb-adware-remover/releases/latest)**
+👉 **[ADB-Adware-Remover-Windows.zip ကို တိုက်ရိုက် Download ဆွဲရန် (2.9 MB)](https://github.com/chit785786689-pixel/adb-adware-remover/raw/main/releases/ADB-Adware-Remover-Windows.zip)**
 
-- `ADB-Adware-Remover-Windows.zip` — Zip ဖြည်ပြီး `ADB-Adware-Remover.exe` ကို Double-Click နှိပ်ဖွင့်ပါ။
-- PC တွင် `adb.exe` မရှိသေးပါက Software ထဲရှိ **Google ADB Auto-Download** ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။
+1. `ADB-Adware-Remover-Windows.zip` ကို Download ဆွဲပြီး Zip ဖြည်ပါ။
+2. `ADB-Adware-Remover.exe` ကို Double-Click နှိပ်၍ ဖွင့်ပါ။
+3. PC တွင် `adb.exe` မရှိသေးပါက Software ထဲရှိ **Google ADB Auto-Download** ခလုတ်ကို နှိပ်၍ အလိုအလျောက် ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။
 
 ---
 
